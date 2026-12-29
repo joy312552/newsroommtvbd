@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>সম্প্রচার ডেস্ক</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri',sans-serif;background:#eef1f0;color:#14211f}
+header{background:#0f3d3a;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}header b{margin-right:auto;font-size:20px}
+button,input,select,textarea{font:inherit;padding:7px 10px;border:1px solid #bcc8c5;border-radius:5px;background:#fff;color:inherit}
+button{cursor:pointer}button.on{background:#f2a900;border-color:#f2a900}
+.wrap{display:grid;grid-template-columns:170px minmax(0,1fr) 340px;gap:12px;padding:12px}
+nav{display:flex;flex-direction:column;gap:4px}nav button{text-align:left}
+#panel label{display:block;margin:8px 0}#panel input:not([type=checkbox]),#panel textarea,#panel select{width:100%}
+#box{position:relative;aspect-ratio:16/9;overflow:hidden;background:#53615f}
+canvas{max-width:100%;max-height:80vh;background:#fff;display:block;margin:auto}
+@media(max-width:850px){.wrap{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap}}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:#fff}
+#stage>*{position:absolute}[hidden]{display:none!important}
+#cam,#frame{left:0;top:0;width:100%;height:100%;object-fit:cover}
+#lower{left:60px;right:60px;bottom:40px;font-size:40px}
+#cap{display:inline-block;background:#fff;color:#0f3d3a;padding:6px 30px;border-left:14px solid #f2a900}
+#cap small{display:block;font-size:28px}
+#head{background:#0f3d3a;padding:10px 30px;font-size:58px;font-weight:700;min-height:100px;animation:in .45s ease-out}
+#bar{display:flex;background:#fff;color:#111;height:68px;line-height:68px;overflow:hidden}
+#tag{background:#f2a900;padding:0 28px;font-weight:700;z-index:1;white-space:nowrap}
+#tick{white-space:nowrap;padding-left:100%;animation:run 30s linear infinite}
+@keyframes run{to{transform:translateX(-100%)}}@keyframes in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#logo{top:45px;right:60px;max-width:220px;max-height:150px}#live{top:50px;left:60px;background:#c4161c;padding:4px 22px;font-size:34px;font-weight:700}
+#place{top:120px;left:60px;background:#000a;padding:4px 18px;font-size:30px}
+#ad{right:60px;bottom:330px;max-width:420px;max-height:260px}
+#score{top:200px;left:60px;background:#0f3d3a;font-size:40px;padding:10px 24px;border-bottom:8px solid #f2a900}
+#flash{left:0;right:0;top:380px;text-align:center;font-size:190px;font-weight:700;text-shadow:0 8px 30px #000}
+.d1 #head{background:#a8101a}.d1 #tag{background:#111;color:#fff}
+.d2 #head{background:#fff;color:#111;border-top:12px solid #a8101a}.d2 #bar{background:#111;color:#fff}.d2 #tag{background:#a8101a}
+.d3 #lower{left:0;right:0;bottom:0}.d3 #head{background:linear-gradient(90deg,#09152e,#1d4f9e)}
+.custom #head,.custom #cap{background:transparent;color:var(--tc);border:0}
+</style></head><body>
+<div id="app">
+<header><b>সম্প্রচার ডেস্ক</b><button id="mc" class="on">লাইভ কন্ট্রোল</button><button id="ms">স্টুডিও</button></header>
+<div class="wrap"><nav id="nav"></nav><main><div id="box"></div><canvas id="cv" hidden></canvas><p id="status"></p></main><section id="panel"></section></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), out=location.hash.startsWith('#o=');
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const id=out?location.hash.slice(3):load('sd-id',null)||hex(16)+'.'+hex(16); if(!out)save('sd-id',id);
+const [room,keyHex]=id.split('.'), MEDIA=['logo','ad','frame'];
+let S=Object.assign({design:'d4',head:'আপনার শিরোনাম এখানে লিখুন',heads:'',auto:false,sec:8,ticker:'টিকারের খবর এখানে লিখুন',speed:30,tag:'এইমাত্র',cap:'',capSub:'',place:'',live:true,cam:false,sports:false,score:'বাংলাদেশ ০/০ (০.০)',flash:'',tc:'#ffffff',logo:'',ad:'',frame:'',logoOn:true,adOn:false},load('sd-state',{}));
+
+const st=document.createElement('div');st.id='stage';
+st.innerHTML='<video id="cam" autoplay muted playsinline></video><img id="frame"><img id="logo"><div id="live">LIVE</div><div id="place"></div><img id="ad"><div id="score"></div><div id="flash"></div><div id="lower"><div id="cap"><span></span><small></small></div><div id="head"></div><div id="bar"><div id="tag"></div><div><div id="tick"></div></div></div></div>';
+(out?document.body:$('#box')).append(st);
+const E=i=>st.querySelector('#'+i);
+function text(el,v){if(el.textContent!==v){el.textContent=v;return true}}
+let hi=0,timer,tkey,stream,camBusy;
+function headline(){const l=S.heads.split('\n').filter(x=>x.trim());const v=S.auto&&l.length?l[hi%l.length]:S.head;const h=E('head');h.hidden=!v;if(text(h,v)){h.style.animation='none';h.offsetWidth;h.style.animation=''}}
+function render(){
+ st.className=S.design;st.style.setProperty('--tc',S.tc);
+ headline();const k=S.auto+'|'+S.sec;if(k!==tkey){tkey=k;clearInterval(timer);if(S.auto)timer=setInterval(()=>{hi++;headline()},Math.max(3,S.sec)*1000)}
+ text(E('tick'),S.ticker);E('tick').style.animationDuration=S.speed+'s';text(E('tag'),S.tag);E('bar').hidden=!S.ticker;
+ text(E('cap').firstChild,S.cap);text(E('cap').lastChild,S.capSub);E('cap').hidden=!S.cap;
+ text(E('place'),S.place);E('place').hidden=!S.place;E('live').hidden=!S.live;
+ text(E('score'),S.score);E('score').hidden=!S.sports;text(E('flash'),S.flash);
+ for(const [m,on] of [['logo',S.logoOn],['ad',S.adOn],['frame',S.design==='custom']]){const i=E(m);i.hidden=!(on&&S[m]);if(S[m]&&i.getAttribute('src')!==S[m])i.src=S[m]}
+ E('cam').hidden=!S.cam;
+ if(S.cam&&!stream&&!camBusy){camBusy=true;navigator.mediaDevices.getUserMedia({video:{width:1920,height:1080}}).then(s=>{stream=s;E('cam').srcObject=s}).catch(()=>{$('#status')&&($('#status').textContent='ক্যামেরা চালু করা যায়নি। ব্রাউজারে অনুমতি দিন।')}).finally(()=>camBusy=false)}
+ if(!S.cam&&stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+}
+function fit(){st.style.transform=`scale(${(out?innerWidth:$('#box').clientWidth)/1920})`}
+
+/* real-time sync: same browser via BroadcastChannel, other devices via encrypted MQTT */
+const bc=new BroadcastChannel('sd-'+room);
+const bytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const key=crypto.subtle.importKey('raw',bytes(keyHex),'AES-GCM',false,['encrypt','decrypt']);
+const client=window.mqtt&&mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+async function send(topic,val){if(!client)return;const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key,new TextEncoder().encode(JSON.stringify(val))));const p=new Uint8Array(12+c.length);p.set(iv);p.set(c,12);client.publish(`sd/${room}/${topic}`,btoa(Array.from(p,b=>String.fromCharCode(b)).join('')),{retain:true,qos:1})}
+let chain=Promise.resolve();
+const sendState=()=>{const s={...S};MEDIA.forEach(m=>delete s[m]);chain=chain.then(()=>send('s',s))};
+function set(k,v){S[k]=v;save('sd-state',S);render();bc.postMessage({[k]:v});MEDIA.includes(k)?send(k,{[k]:v}):sendState()}
+
+if(out){
+ document.body.style.background='transparent';$('#app').remove();
+ bc.onmessage=e=>{Object.assign(S,e.data);render()};
+ if(client){client.on('connect',()=>client.subscribe(`sd/${room}/#`));client.on('message',(t,p)=>{chain=chain.then(async()=>{p=Uint8Array.from(atob(p.toString()),c=>c.charCodeAt(0));const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:p.slice(0,12)},await key,p.slice(12));Object.assign(S,JSON.parse(new TextDecoder().decode(d)));render()}).catch(()=>{})})}
+}else{
+ if(client){client.on('connect',()=>{$('#status').textContent='আউটপুট সংযোগ চালু';sendState();MEDIA.forEach(m=>send(m,{[m]:S[m]}))});client.on('offline',()=>$('#status').textContent='ইন্টারনেট সংযোগ নেই')}
+ control();
+}
+addEventListener('resize',fit);render();fit();
+
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const field=(label,input)=>el('label',{},label,input);
+function bind(k,label,type){const i=el(type==='area'?'textarea':'input');if(type==='area')i.rows=5;else i.type=type||'text';
+ if(type==='checkbox'){i.checked=S[k];i.onchange=()=>set(k,i.checked)}else{i.value=S[k];i[type==='color'||type==='number'?'oninput':'onchange']=()=>set(k,i.value)}return field(label,i)}
+const btn=(t,f)=>el('button',{textContent:t,onclick:f});
+function image(file,max,done){if(!file)return;const i=new Image();i.onload=()=>{const r=Math.min(1,max/i.width),c=el('canvas',{width:i.width*r,height:i.height*r});c.getContext('2d').drawImage(i,0,0,c.width,c.height);done(c.toDataURL('image/webp',.85),i);URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(file)}
+const upload=(label,k,max)=>field(label,el('input',{type:'file',accept:'image/*',onchange:e=>image(e.target.files[0],max,d=>set(k,d))}));
+
+function control(){
+ const link=location.href.split('#')[0]+'#o='+id;
+ const tabs={
+ 'ডিজাইন':()=>[['d4','ডিজাইন ৪ (ডিফল্ট)'],['d1','ডিজাইন ১'],['d2','ডিজাইন ২'],['d3','ডিজাইন ৩'],['custom','কাস্টম']].map(([v,n])=>btn(n,()=>set('design',v))),
+ 'কাস্টম ডিজাইন':()=>[el('p',{textContent:'১৯২০×১০৮০ স্বচ্ছ PNG ফ্রেম দিন, তারপর ডিজাইন থেকে "কাস্টম" বাছুন।'}),upload('ফ্রেম','frame',1280),bind('tc','লেখার রং','color')],
+ 'টিকার':()=>[bind('ticker','টিকারের লেখা','area'),bind('speed','এক চক্রের সময় (সেকেন্ড)','number')],
+ 'JUST IN':()=>[bind('tag','ট্যাগের লেখা'),bind('head','শিরোনাম','area')],
+ 'অটো শিরোনাম':()=>[bind('auto','নিজে থেকে বদলাবে','checkbox'),bind('heads','প্রতি লাইনে একটি শিরোনাম','area'),bind('sec','কত সেকেন্ড পরপর','number')],
+ 'ক্যাপশন':()=>[bind('cap','নাম / ক্যাপশন'),bind('capSub','পদবি')],
+ 'লোগো':()=>[upload('চ্যানেল লোগো','logo',300),bind('logoOn','লোগো দেখান','checkbox')],
+ 'বিজ্ঞাপন':()=>[upload('বিজ্ঞাপনের ছবি','ad',600),bind('adOn','বিজ্ঞাপন দেখান','checkbox')],
+ 'স্পোর্টস লাইভ':()=>[bind('sports','স্কোর দেখান','checkbox'),bind('score','স্কোর'),...['চার!','ছক্কা!','আউট!','গোল!'].map(t=>btn(t,()=>{set('flash',t);setTimeout(()=>set('flash',''),2500)}))],
+ 'লাইভের ঠিকানা':()=>[bind('place','স্থান'),bind('live','LIVE চিহ্ন দেখান','checkbox')],
+ 'ক্যামেরা':()=>[el('p',{textContent:'যে ডিভাইসে আউটপুট খোলা, সেই ডিভাইসের ক্যামেরা দেখাবে।'}),bind('cam','ক্যামেরা চালু','checkbox')],
+ 'OBS / vMix লিংক':()=>[el('p',{textContent:'Browser Source-এ লিংকটি দিন, মাপ ১৯২০×১০৮০। লিংকটি গোপন রাখুন।'}),el('input',{value:link,readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(link))]};
+ const show=(map,n)=>{[...$('#nav').children].forEach(b=>b.className=b.textContent===n?'on':'');$('#panel').replaceChildren(el('h3',{textContent:n}),...map[n]())};
+ const menu=map=>{$('#nav').replaceChildren(...Object.keys(map).map(n=>btn(n,()=>show(map,n))));show(map,Object.keys(map)[0])};
+ const mode=s=>{$('#box').hidden=s;$('#cv').hidden=!s;$('#mc').className=s?'':'on';$('#ms').className=s?'on':'';menu(s?studio():tabs);fit()};
+ $('#mc').onclick=()=>mode(false);$('#ms').onclick=()=>mode(true);menu(tabs);
+}
+
+function studio(){
+ const cv=$('#cv'),g=cv.getContext('2d');let pic,vid,raf,T={title:'',sub:'',color:'#0f3d3a',size:'1080x1350',kind:''};
+ const date=()=>new Date().toLocaleDateString('bn-BD',{dateStyle:'long'});
+ function wrap(t,y,px,w,col='#fff'){g.font=`700 ${px}px 'Noto Serif Bengali'`;g.fillStyle=col;g.textAlign='center';for(const para of t.split('\n')){let line='';for(const word of para.split(' ')){const n=line?line+' '+word:word;if(g.measureText(n).width>w&&line){g.fillText(line,cv.width/2,y);y+=px*1.45;line=word}else line=n}g.fillText(line,cv.width/2,y);y+=px*1.45}return y}
+ function cover(m,x,y,w,h){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,s=Math.max(w/mw,h/mh);g.drawImage(m,(mw-w/s)/2,(mh-h/s)/2,w/s,h/s,x,y,w,h)}
+ function draw(){
+  const [W,H]=T.size.split('x').map(Number);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const k=T.kind,u=Math.min(W,H)/1080,m=vid||pic;g.fillStyle=T.color;g.fillRect(0,0,W,H);
+  const full=['থাম্বনেইল ও কভার','ভিডিও এডিটর','প্রো কার্ড'].includes(k);
+  if(m){g.filter=k==='শোক বার্তা'?'grayscale(1)':'none';cover(m,0,0,W,full?H:H*.56);g.filter='none'}
+  if(full){const gr=g.createLinearGradient(0,H*.4,0,H);gr.addColorStop(0,'#0000');gr.addColorStop(1,T.color);g.fillStyle=gr;g.fillRect(0,0,W,H)}
+  let y=H*(full?.72:m?.66:.3);
+  if(k==='উক্তির কার্ড')wrap('“',y-20*u,150*u,W,'#f2a900'),y+=60*u;
+  const heading={'শোক বার্তা':'শোক বার্তা','শুভ সকাল':'শুভ সকাল','নামাজের সময়সূচি':'নামাজের সময়সূচি','আবহাওয়া':'আজকের আবহাওয়া'}[k];
+  if(heading){y=m?H*.64:H*.16;y=wrap(heading,y,80*u,W*.9,'#f2a900')+20*u}
+  y=wrap(T.title,y,(heading?48:62)*u,W*.86);wrap(T.sub,y+10*u,36*u,W*.86,'#ffe2a0');
+  g.fillStyle='#f2a900';g.fillRect(0,H-14*u,W,14*u);
+  if(S.logo){const l=E('logo');g.drawImage(l,30*u,30*u,160*u,160*u*l.naturalHeight/l.naturalWidth)}
+  wrap(date(),H-40*u,28*u,W);
+ }
+ const redraw=()=>document.fonts.load("700 40px 'Noto Serif Bengali'",'ক').then(draw);
+ function input(k,label,tag='input',type){const i=el(tag);if(type)i.type=type;i.value=T[k];i.oninput=()=>{T[k]=i.value;redraw()};return field(label,i)}
+ const media=accept=>field('ছবি / ভিডিও',el('input',{type:'file',accept,onchange:e=>{const f=e.target.files[0];if(!f)return;vid=pic=null;cancelAnimationFrame(raf);const u=URL.createObjectURL(f);if(f.type.startsWith('video')){vid=el('video',{src:u,muted:true,loop:true,playsInline:true});vid.play();const loop=()=>{draw();raf=requestAnimationFrame(loop)};loop()}else{pic=el('img',{src:u,onload:redraw})}}}));
+ const size=()=>{const s=el('select',{},...['1080x1350','1080x1080','1280x720','1080x1920'].map(v=>el('option',{textContent:v})));s.value=T.size;s.onchange=()=>{T.size=s.value;redraw()};return field('মাপ',s)};
+ const png=()=>cv.toBlob(b=>dl(b,'card.png'));
+ const dl=(b,n)=>el('a',{href:URL.createObjectURL(b),download:n}).click();
+ function record(e){if(!vid)return;const b=e.target,stream=cv.captureStream(30),src=vid.captureStream?.()||vid.mozCaptureStream?.();src?.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const r=new MediaRecorder(stream),parts=[];r.ondataavailable=x=>parts.push(x.data);r.onstop=()=>{dl(new Blob(parts,{type:r.mimeType}),r.mimeType.includes('mp4')?'video.mp4':'video.webm');vid.loop=true;vid.play();b.disabled=false};
+  b.disabled=true;vid.loop=false;vid.currentTime=0;vid.muted=false;vid.play();r.start();vid.onended=()=>{r.stop();vid.muted=true;vid.onended=null}}
+ async function fetchData(k,city){
+  $('#status').textContent='তথ্য আনা হচ্ছে…';
+  try{const geo=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&countryCode=BD&name='+encodeURIComponent(city))).json();const {latitude:a,longitude:o}=geo.results[0];const n=x=>Number(x).toLocaleString('bn-BD');
+   if(k==='আবহাওয়া'){const w=(await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`)).json()).current;T.title=`তাপমাত্রা ${n(w.temperature_2m)}° সে.\nআর্দ্রতা ${n(w.relative_humidity_2m)}%\nবাতাস ${n(w.wind_speed_10m)} কিমি/ঘণ্টা`}
+   else{const t=(await(await fetch(`https://api.aladhan.com/v1/timings?latitude=${a}&longitude=${o}&method=1&school=1`)).json()).data.timings;T.title=Object.entries({ফজর:'Fajr',যোহর:'Dhuhr',আসর:'Asr',মাগরিব:'Maghrib',এশা:'Isha'}).map(([b,e])=>b+'  '+t[e].replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d])).join('\n')}
+   redraw();$('#status').textContent=''}catch(e){$('#status').textContent='তথ্য আনা যায়নি। ইংরেজিতে জেলার নাম ও ইন্টারনেট দেখে আবার চেষ্টা করুন।'}}
+ const card=(k,title,color,size='1080x1350')=>()=>{Object.assign(T,{kind:k,title,sub:'',color,size});cancelAnimationFrame(raf);vid=null;redraw();
+  const t=input('title','মূল লেখা','textarea'),list=[media(k==='ভিডিও এডিটর'?'video/*':'image/*'),t,input('sub','নাম / বিস্তারিত'),input('color','রং','input','color'),size()];
+  if(k==='আবহাওয়া'||k==='নামাজের সময়সূচি'){const c=el('input',{value:'Mymensingh'});list.splice(1,0,field('জেলা (ইংরেজিতে)',c),btn('আজকের তথ্য আনুন',async()=>{await fetchData(k,c.value);t.lastChild.value=T.title}))}
+  list.push(k==='ভিডিও এডিটর'?btn('ভিডিও তৈরি করুন',record):btn('ডাউনলোড',png));return list};
+ return {
+ 'নিউজ ফটোকার্ড':card('নিউজ ফটোকার্ড','সংবাদের শিরোনাম','#0f3d3a'),
+ 'প্রো কার্ড':card('প্রো কার্ড','সংবাদের শিরোনাম','#7d0f18'),
+ 'উক্তির কার্ড':card('উক্তির কার্ড','উক্তিটি এখানে লিখুন','#1b2a4a'),
+ 'ভিডিও এডিটর':card('ভিডিও এডিটর','ভিডিওর শিরোনাম','#0f3d3a','1080x1920'),
+ 'থাম্বনেইল ও কভার':card('থাম্বনেইল ও কভার','বড় শিরোনাম','#111111','1280x720'),
+ 'শোক বার্তা':card('শোক বার্তা','আমরা গভীরভাবে শোকাহত','#1d1d1d'),
+ 'শুভ সকাল':card('শুভ সকাল','আপনার দিনটি সুন্দর হোক','#2f5d34'),
+ 'নামাজের সময়সূচি':card('নামাজের সময়সূচি','','#10263f'),
+ 'আবহাওয়া':card('আবহাওয়া','','#1c6390'),
+ 'নিউজ রিরাইট':()=>{const a=el('textarea',{rows:10});return [field('মূল খবর',a),btn('AI-এর জন্য নির্দেশসহ কপি করুন',()=>navigator.clipboard.writeText('নিচের খবরটি সহজ, নিরপেক্ষ সংবাদভাষায় নতুন করে লিখুন। কোনো তথ্য যোগ বা বাদ দেবেন না।\n\n'+a.value)),el('p',{textContent:'কপি করে যেকোনো AI চ্যাটে পেস্ট করুন।'})]}
+ };
+}
+</script></body></html>
