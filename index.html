@@ -3,9 +3,10 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#101b33"><link rel="apple-touch-icon" href="icon-192.png"><title>সম্প্রচার ডেস্ক</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;600;700&family=Baloo+Da+2:wght@700&family=Tiro+Bangla&family=Inter:wght@700&family=Montserrat:wght@700&family=Bebas+Neue&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;600;700&family=Baloo+Da+2:wght@700&family=Tiro+Bangla&family=Inter:wght@700&family=Montserrat:wght@700&family=Bebas+Neue&family=Oswald:wght@700&family=Noto+Sans+Devanagari:wght@700&family=Noto+Naskh+Arabic:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="rtc.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri',sans-serif;background:#eef1f0;color:#14211f}
 header{background:#0f3d3a;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}header b{margin-right:auto;font-size:20px}
@@ -101,6 +102,10 @@ details{border:1px solid #e2e6ee;border-radius:12px;padding:10px;margin-bottom:1
 .d7 #capbar:before{background:repeating-linear-gradient(120deg,#0000 0 22px,#ffd879 22px 34px)!important;opacity:.28}
 .slant #capbar:after{left:auto;right:70px;width:56px;height:100%;background:linear-gradient(115deg,#0000 30%,var(--m) 30% 55%,#0000 55% 68%,var(--m) 68%)}
 #logo{filter:drop-shadow(0 4px 8px #0008)}
+#run{margin-right:448px}
+.d5 #live{width:140px;height:44px;font-size:26px;gap:9px}.d5 #live:before{width:11px;height:11px}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}.cam{padding:0!important;overflow:hidden;border:3px solid #33406a!important;background:#000!important;position:relative}.cam video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.cam span{position:absolute;left:0;bottom:0;background:#000b;color:#fff;padding:1px 8px;font-size:13px}.cam.on{border-color:#e0101c!important;box-shadow:0 0 0 2px #e0101c}.qr{background:#fff;border-radius:8px;margin-top:8px;max-width:240px}.qr svg{display:block;width:100%;height:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px;text-align:left;border-radius:16px;box-shadow:0 6px 20px #10203014;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile i{font-size:22px;color:#fff;background:#101b33;border-radius:10px;width:44px;height:44px;display:grid;place-items:center}.tile b{font-size:17px}.tile span{font-size:13px;color:#667}
 </style></head><body>
 <div id="app">
 <div id="top"><button id="burger"><i class="fa-solid fa-bars"></i></button><button id="col"><i class="fa-solid fa-angles-left"></i></button><b id="ttl"></b><button id="back">হোম</button></div><div id="home"></div>
@@ -116,7 +121,7 @@ const [room,keyHex]=id.split('.'), MEDIA=['logo','frame','tlogo','adTop','adBig'
 let S=Object.assign({design:'d4',head:'আপনার শিরোনাম এখানে লিখুন',heads:'',auto:false,sec:8,ticker:'টিকারের খবর এখানে লিখুন',speed:30,tag:'এইমাত্র',cap:'',capSub:'',place:'',live:true,cam:false,sports:false,score:'বাংলাদেশ ০/০ (০.০)',flash:'',tc:'#ffffff',logo:'',ad:'',frame:'',logoOn:true,adOn:false},load('sd-state',{}));
 
 const FEEDS=[['প্রথম আলো','https://www.prothomalo.com/feed/'],['বিবিসি বাংলা','https://feeds.bbci.co.uk/bengali/rss.xml'],['জাগো নিউজ','https://www.jagonews24.com/rss/rss.xml'],['বাংলা ট্রিবিউন','https://www.banglatribune.com/feed/'],['রাইজিংবিডি','https://www.risingbd.com/rss/rss.xml'],['ডেইলি বাংলাদেশ','https://www.daily-bangladesh.com/rss/rss.xml'],['বিডি২৪লাইভ','https://www.bd24live.com/bangla/feed']];
-const NEW={air:true,logoSide:'auto',logoX:0,logoY:0,lang:'bn',ratio:0,tkOn:true,tkAuto:false,src:true,tkLines:'',tkLabel:'',speed:110,clock:true,brkOn:true,brkAuto:false,brkLines:'',capOn:true,subj:'',rep:'',feeds:[FEEDS[0][1],FEEDS[1][1]],custom:[],logoSize:100,spin:false,logoName:'',liveText:'LIVE',tlogo:'',adTop:'',adBig:'',adLeft:'',adFull:'',fullDur:15,fullEvery:0,fullNow:false,main:'',cbg:'',bbg:'',tbg:'',scale:100,off:0};
+const NEW={pgm:'',mix:{},camOverlay:true,afv:true,turn:'',turnUser:'',turnPass:'',air:true,logoSide:'auto',logoX:0,logoY:0,lang:'bn',ratio:0,tkOn:true,tkAuto:false,src:true,tkLines:'',tkLabel:'',speed:110,clock:true,brkOn:true,brkAuto:false,brkLines:'',capOn:true,subj:'',rep:'',feeds:[FEEDS[0][1],FEEDS[1][1]],custom:[],logoSize:100,spin:false,logoName:'',liveText:'LIVE',tlogo:'',adTop:'',adBig:'',adLeft:'',adFull:'',fullDur:15,fullEvery:0,fullNow:false,main:'',cbg:'',bbg:'',tbg:'',scale:100,off:0};
 for(const k in NEW)if(!(k in S)||typeof S[k]!==typeof NEW[k])S[k]=NEW[k];
 // name, main, caption bg, breaking bg, ticker bg, align, logo side, slanted
 const LOOK={d1:['ডিজাইন ১','#b3121d','#15181eee','#f1f2f4','#0d0f13','left','right'],d2:['ডিজাইন ২','#a80f17','#0c0d10f2','#f4f4f4','#15171c','left','left'],d3:['ডিজাইন ৩','#a57312','#f2f2f0','#fafafa','#111215','left','left'],d4:['ডিজাইন ৪','#a3121f','#0b0c10d0','#72101cf2','#08090b','center','right'],d5:['ডিজাইন ৫','#0d4c9a','#f6f7f9','#eef1f5','#0b1a36','left','right'],d6:['ডিজাইন ৬','#9c0f16','#f7f7f7','#ededed','#f9f9f9','left','right'],d7:['ডিজাইন ৭','#9a7110','linear-gradient(90deg,#141008,#8a6410)','#f3f3f3','#0e0e0e','left','right'],d8:['ডিজাইন ৮','#0b5c43','#f4f5f4','#13241fF5','#f7f7f7','left','right','slant'],custom:['নিজের ফ্রেম','#b3121d','transparent','transparent','transparent','left','right']};
@@ -184,7 +189,7 @@ function paintLive(){
 }
 function render(){
  const L=LOOK[S.design]||LOOK.d4,[,m,cb,bb,tb,al,side,slant]=L,main=S.main||m,c=S.cbg||cb,b=S.bbg||bb,t=S.tbg||tb;
- st.className=(S.ratio?'tall ':'')+(slant||'');
+ st.className=S.design+' '+(S.ratio?'tall ':'')+(slant||'');
  for(const [k,v] of Object.entries({m:main,cb:c,bb:b,tb:t,cf:inkOn(c),bf:inkOn(b),tf:inkOn(t),al}))st.style.setProperty('--'+k,v);
  for(const k of ['logo','frame','adTop','adBig','adFull']){const i=E(k);if(S[k]&&i.getAttribute('src')!==S[k])i.src=S[k]}
  vis(E('frame'),S.design==='custom'&&S.frame);vis(E('logo'),S.logoOn&&S.logo,'down');E('logo').style.maxWidth=E('logo').style.maxHeight='none';E('logo').style.width=1.5*S.logoSize+'px';E('logo').className=S.spin?'spin':'';
@@ -545,6 +550,185 @@ function weatherPage(){
  show();redraw();refresh();
  return el('div',{className:'ed'},el('div',{className:'pv'},cv),el('div',{className:'box'},tabs,msg,body,el('div',{className:'acts'},el('button',{className:'go',textContent:'ডাউনলোড',onclick:download}),btn('শেয়ার',share))));
 }
+const QN=['সাদা কার্ড','ওপরে ছবি','ছবির ওপর','ফ্রেমে উক্তি','সাদা পাতা','অর্ধেক ছবি','টিভি উক্তি'],QC=['#b8134a','#7a0c1e','#6e0d2c','#0a5e6b','#12284a','#8a0f22','#a80b0b'];
+const Q=Object.assign({d:0,color:'',font:'Hind Siliguri',size:0,hs:100,ss:110,ls:100,tc:'',hc:'',sc:'',qr:false},load('sd-quote',{}),{q:'',hl:'',sub:'',name:'',role:'',note:'',source:'',zoom:100,ox:0,oy:0,full:false});
+let QP,QP2,QRAW,QAD;
+function quotePaint(cv,d){
+ const [W,H0]=SIZES[Q.size],H=QAD?Math.max(H0,1350):H0,ch=QAD?H-W/4:H;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const g=cv.getContext('2d'),u=Math.min(W,H0)/1080,k=ch/u/1350,col=Q.color||QC[d],Y=v=>v*ch/1350,date=bnDate(),name=Q.name||'বক্তার নাম',role=Q.role||'পদবি';
+ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const fade=(y0,y1,a,b,x=0,w=W)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);R(x,y0,w,y1-y0,q)};
+ const t=(s,x,y,px,c,al='center',max=W-80*u)=>{let z=px*u*Math.max(.8,Math.min(1,k));do{g.font=`700 ${z}px '${Q.font}'`;z-=2}while(g.measureText(s).width>max&&z>12);g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)};
+ const img=(x,y,w,h)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const one=(m,x,w)=>{const s=(Q.full?Math.min:Math.max)(w/m.width,h/m.height)*Q.zoom/100;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(m,x+(w-m.width*s)/2+Q.ox,y+(h-m.height*s)/2+Q.oy,m.width*s,m.height*s);g.restore()};
+  const q=g.createLinearGradient(x,y,x+w,y+h);q.addColorStop(0,'#9aa3ae');q.addColorStop(1,'#596272');R(x,y,w,h,q);
+  if(QP){if(QP2){one(QP,x,w/2-3*u);one(QP2,x+w/2+3*u,w/2-3*u)}else one(QP,x,w)}else{g.fillStyle='#ffffff33';g.beginPath();g.arc(x+w*.7,y+h*.28,w*.06,0,7);g.fill();g.beginPath();[[0,1],[.32,.55],[.55,.8],[.72,.62],[1,1]].forEach(([a,b])=>g.lineTo(x+a*w,y+b*h));g.fill()}g.restore()};
+ const face=(cx,cy,r,ring)=>{g.save();g.shadowColor='#0006';g.shadowBlur=30*u;g.shadowOffsetY=10*u;g.beginPath();g.arc(cx,cy,r+12*u,0,7);g.fillStyle=ring;g.fill();g.restore();g.beginPath();g.arc(cx,cy,r+4*u,0,7);g.fillStyle='#fff';g.fill();g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();img(cx-r,cy-r,2*r,2*r);g.restore();g.strokeStyle=ring;g.lineWidth=2*u;g.beginPath();g.arc(cx,cy,r+24*u,.25,2.9);g.stroke()};
+ // quote marks drawn as shapes, so they look the same with every font
+ const marks=(x,y,s,c)=>{g.fillStyle=c;for(const dx of [0,s*.92]){g.beginPath();g.arc(x+dx+s*.36,y+s*.66,s*.34,0,7);g.fill();g.beginPath();g.moveTo(x+dx+s*.02,y+s*.66);g.bezierCurveTo(x+dx+s*.02,y+s*.28,x+dx+s*.28,y+s*.02,x+dx+s*.66,y);g.lineTo(x+dx+s*.66,y+s*.14);g.bezierCurveTo(x+dx+s*.46,y+s*.18,x+dx+s*.36,y+s*.3,x+dx+s*.36,y+s*.38);g.fill()}};
+ const dots=(x,y,c,dir=1)=>{g.fillStyle=c;for(let i=0;i<11;i++)for(let j=0;j<7;j++){g.beginPath();g.arc(x+dir*i*19*u,y+j*19*u,(1-i/12)*3.6*u,0,7);g.fill()}};
+ const text=(x,y,w,h,c,hc,left,px=64)=>{rich(g,Q.q||'এখানে উক্তিটি বসবে, যত বড়ই হোক নিজে থেকে মাপ ঠিক হবে',Q.hl,x,y,w,Q.sub?h*.74:h,px*u*Q.hs/100,Q.tc||c,Q.hc||hc,Q.font,left);if(Q.sub)rich(g,Q.sub,'',x,y+h*.76,w,h*.24,32*u*Q.ss/100,Q.sc||Q.tc||c,Q.hc||hc,Q.font,left)};
+ const who=(x,y,c,sub,line,al='center')=>{const bx=al==='center'?x-40*u:x;R(bx,y-48*u,80*u,6*u,line);R(al==='center'?x+48*u:x+88*u,y-48*u,10*u,6*u,line);t(name,x,y,44,c,al,W*.7);t(role,x,y+48*u,28,sub,al,W*.7)};
+ R(0,0,W,H,'#fff');g.save();g.beginPath();g.rect(0,0,W,ch);g.clip();R(0,0,W,ch,col);let logo=[40*u,36*u,'left'];
+ if(d===0){let q=g.createRadialGradient(W*.15,ch*.05,20,W*.5,ch*.5,ch);q.addColorStop(0,'#ffffff40');q.addColorStop(1,'#00000066');R(0,0,W,ch,q);
+  g.strokeStyle='#ffffff1c';g.lineWidth=3*u;for(let i=-ch;i<W;i+=46*u){g.beginPath();g.moveTo(i,ch);g.lineTo(i+ch,0);g.stroke()}
+  const top=Y(280);g.save();g.shadowColor='#0007';g.shadowBlur=44*u;g.shadowOffsetY=18*u;g.fillStyle='#fdfcfa';g.beginPath();g.roundRect(56*u,top,W-112*u,ch-top-Y(130),30*u);g.fill();g.restore();
+  g.strokeStyle=col+'40';g.lineWidth=2*u;g.beginPath();g.roundRect(74*u,top+18*u,W-148*u,ch-top-Y(130)-36*u,20*u);g.stroke();
+  marks(108*u,top+56*u,72*u,col+'30');g.save();g.translate(W-108*u,ch-Y(130)-52*u);g.rotate(Math.PI);marks(0,0,72*u,col+'30');g.restore();
+  face(W/2,top,Y(132),'#f4cf5e');text(W/2,top+Y(200),W-260*u,Y(490),'#171a21',col);who(W/2,ch-Y(268),col,'#5b616d',col);logo=[W/2,26*u,'center'];t(date,W-40*u,ch-Y(62),28,'#fff','right')}
+ else if(d===1){const s=Y(610);img(0,0,W,s);fade(0,220*u,'#0009','#0000');let q=g.createLinearGradient(0,s,W,ch);q.addColorStop(0,col);q.addColorStop(1,'#2b040b');R(0,s,W,ch-s,q);
+  R(0,s-4*u,W,8*u,'#ffd33d');dots(W-28*u,s+40*u,'#ffffff24',-1);dots(28*u,ch-170*u,'#ffffff1c');
+  g.save();g.shadowColor='#0007';g.shadowBlur=24*u;g.shadowOffsetY=8*u;g.fillStyle='#ffd33d';g.beginPath();g.arc(W/2,s,72*u,0,7);g.fill();g.restore();g.strokeStyle='#ffffffcc';g.lineWidth=4*u;g.beginPath();g.arc(W/2,s,60*u,0,7);g.stroke();marks(W/2-40*u,s-23*u,42*u,col);
+  text(W/2,s+Y(115),W-150*u,Y(400),'#fff','#ffd33d');who(W/2,ch-Y(148),'#fff','#ffd33d','#ffd33d');t(date,W-40*u,ch-32*u,24,'#ffffffaa','right')}
+ else if(d===2){img(0,0,W,ch);fade(0,230*u,'#000a','#0000');fade(ch*.3,ch*.72,col+'00',col+'ee');fade(ch*.72,ch,col+'ee','#1d0209');R(0,ch*.72,W,ch*.28,'#00000010');
+  marks(70*u,Y(640),96*u,'#ffd33d');text(72*u,Y(775),W-150*u,Y(300),'#fff','#ffd33d',true,62);who(72*u,ch-Y(170),'#ffd33d','#fff','#ffd33d','left');R(46*u,ch-Y(218),6*u,Y(112),'#ffffff55');dots(W-28*u,ch-150*u,'#ffffff22',-1);t(date,W-44*u,ch-42*u,26,'#ffffffcc','right')}
+ else if(d===3){R(0,0,W,ch,'#f7f1e6');g.strokeStyle=col;g.lineWidth=6*u;g.strokeRect(36*u,36*u,W-72*u,ch-72*u);g.lineWidth=2*u;g.strokeRect(52*u,52*u,W-104*u,ch-104*u);
+  for(const [x,y] of [[44,44],[W/u-44,44],[44,ch/u-44],[W/u-44,ch/u-44]]){g.save();g.translate(x*u,y*u);g.rotate(Math.PI/4);R(-17*u,-17*u,34*u,34*u,col);R(-8*u,-8*u,16*u,16*u,'#d9a93a');g.restore()}
+  face(W/2,Y(290),Y(150),col);marks(96*u,Y(470),76*u,col);text(W/2,Y(560),W-220*u,Y(420),'#22242a',col);who(W/2,ch-Y(268),'#1b1d22','#6a6f78','#d9a93a');logo=[W-84*u,78*u,'right']}
+ else if(d===4){R(0,0,W,ch,'#fcfbf8');g.fillStyle='#00000009';for(let y=Y(200);y<ch-60;y+=56*u)g.fillRect(70*u,y,W-140*u,2*u);R(0,0,20*u,ch,col);R(28*u,0,4*u,ch,'#d9a93a');
+  marks(90*u,Y(130),120*u,col);text(96*u,Y(360),W-190*u,Y(540),'#16181d',col,true,70);face(196*u,ch-Y(220),Y(92),col);who(336*u,ch-Y(232),col,'#5b616d','#d9a93a','left');logo=[W-44*u,40*u,'right'];t(date,W-46*u,ch-44*u,26,'#6a6f78','right')}
+ else if(d===5){const s=W*.46;img(0,0,s,ch);fade(ch*.6,ch,'#0000','#000d',0,s);R(s,0,W-s,ch,'#f8f5ef');R(s,0,10*u,ch,col);R(s+14*u,0,3*u,ch,'#d9a93a');R(s,ch-22*u,W-s,22*u,col);
+  marks(s+60*u,Y(150),76*u,col);text(s+62*u,Y(300),W-s-110*u,Y(650),'#181b22',col,true,58);t(name,40*u,ch-Y(190),40,'#ffd33d','left',s-60*u);t(role,40*u,ch-Y(140),26,'#fff','left',s-60*u);R(40*u,ch-Y(234),70*u,6*u,'#ffd33d');dots(W-28*u,ch-190*u,col+'30',-1);logo=[W-40*u,36*u,'right'];t(date,W-40*u,ch-60*u,24,'#6a6f78','right')}
+ else{const s=Y(850);img(0,0,W,s);fade(0,220*u,'#000a','#0000');fade(s,ch,col,'#3d0508');R(0,s,W,5*u,'#ff4a4a');g.fillStyle='#ffffff14';for(let x=20*u;x<W;x+=16*u)for(let y=s+22*u;y<ch-90*u;y+=16*u)g.fillRect(x,y,3*u,3*u);
+  g.font=`700 ${36*u}px '${Q.font}'`;const nw=g.measureText(name).width+60*u;R(0,s-66*u,nw,66*u,'#14161bee');R(0,s-66*u,8*u,66*u,'#ffd33d');t(name,30*u,s-33*u,36,'#fff','left');if(Q.role)t(role,nw+20*u,s-28*u,26,'#fff','left');
+  text(W/2,s+Y(50),W-120*u,ch-s-Y(150),'#fff','#ffd33d');R(0,ch-Y(84),W,Y(84),'#0006');t(date,32*u,ch-Y(42),28,'#fff','left')}
+ const l=E('logo');if(S.logo&&l.naturalWidth){const s=140*u*Q.ls/100/Math.max(l.naturalWidth,l.naturalHeight),w=l.naturalWidth*s,h=l.naturalHeight*s,[x,y,a]=logo;g.drawImage(l,a==='center'?x-w/2:a==='right'?x-w:x,y,w,h)}
+ if(brand.web)t(brand.web,d===6?W-32*u:40*u,ch-(d===6?Y(42):d===3?84*u:42*u),28,d===3||d===4?col:'#fff',d===6?'right':'left',d===5?W*.4:W/2);
+ if(Q.source){g.font=`600 ${22*u}px '${Q.font}'`;const w=g.measureText('ছবি: '+Q.source).width+24*u;R(W-w-20*u,20*u+(logo[2]==='right'?170*u:0),w,38*u,'#0008');t('ছবি: '+Q.source,W-32*u,39*u+(logo[2]==='right'?170*u:0),22,'#fff','right')}
+ if(Q.note)t(Q.note,W/2,ch-(d===3?110*u:Y(d===0?62:92)),26,d===3||d===4?col:'#fff','center',W*.4);
+ if(Q.qr&&brand.web&&window.qrcode){const q=qrcode(0,'M');q.addData(brand.web);q.make();const n=q.getModuleCount(),s=110*u/n,x=W-150*u,y=ch-200*u;R(x-8*u,y-8*u,126*u,126*u,'#fff');for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))R(x+c*s,y+r*s,s+.5,s+.5,'#000')}
+ g.restore();if(QAD)g.drawImage(QAD,0,ch,W,W/4);
+}
+function quotePage(){
+ const cv=el('canvas',{}),body=el('div',{}),tabs=el('div',{className:'tabs'}),msg=el('p',{});let tab='লেখা',drag;
+ const redraw=()=>document.fonts.load(`700 40px '${Q.font}'`,'ক').then(()=>quotePaint(cv,Q.d));
+ cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;cv.onpointermove=e=>{if(!drag)return;const z=cv.width/cv.clientWidth;Q.ox+=(e.clientX-drag[0])*z;Q.oy+=(e.clientY-drag[1])*z;drag=[e.clientX,e.clientY];quotePaint(cv,Q.d)};
+ const inp=(k,l,ph,area)=>{const i=el(area?'textarea':'input',{placeholder:ph||'',value:Q[k]});i.oninput=()=>{Q[k]=i.value;redraw()};return field(l,i)};
+ const range=(k,l,a,b)=>{const o=el('span',{textContent:` ${Q[k]}%`});return field(el('span',{},l,o),el('input',{type:'range',min:a,max:b,value:Q[k],oninput:e=>{Q[k]=+e.target.value;o.textContent=` ${Q[k]}%`;redraw()}}))};
+ const chips=(k,list,sw)=>el('div',{className:'chips'},...list.map(([v,n])=>{const b=el('button',{textContent:sw&&v?'':n,title:n,className:(sw&&v?'sw ':'')+(Q[k]===v?'on':''),onclick:()=>{Q[k]=v;show();redraw()}});if(sw&&v)b.style.background=v;return b}));
+ const h=s=>el('b',{textContent:s});
+ const pick=(l,done)=>field(l,el('input',{type:'file',accept:'image/*',onchange:e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{done(i);redraw()};i.src=URL.createObjectURL(f)}}));
+ const colors=k=>{const c=el('input',{type:'color',value:Q[k]||'#ff6600',oninput:e=>{Q[k]=e.target.value;redraw()}});c.className='sw';const row=chips(k,[['','নিজস্ব'],...['#ffffff','#141820','#ffe04d','#ffb020','#e3b65a','#d8121f','#1239a6','#0b7a45'].map(x=>[x,x])],true);row.append(c);return row};
+ const pages={
+ 'লেখা':()=>[inp('q','উক্তি','উক্তিটি লিখুন',true),el('small',{textContent:'অন্য রঙে চাইলে অংশটির দুই পাশে * দিন, অথবা নিচে লিখুন।'}),inp('hl','হাইলাইট টেক্সট'),inp('sub','সাব-হেডলাইন (ঐচ্ছিক)','',true),inp('name','নাম'),inp('role','পদবি'),inp('note','নিচের ছোট লেখা','যেমন: বিস্তারিত কমেন্টে'),el('div',{className:'chips'},btn('বিস্তারিত কমেন্টে বসান',()=>{Q.note='বিস্তারিত কমেন্টে';show();redraw()}),btn('মুছুন',()=>{for(const k of ['q','hl','sub','name','role','note'])Q[k]='';show();redraw()}))],
+ 'ছবি':()=>[pick('ছবি দিন',i=>{QP=QRAW=i;Q.ox=Q.oy=0}),range('zoom','ছবির মাপ (কার্ডে টেনে সরান)',50,220),pick('দ্বিতীয় ছবি (পাশাপাশি)',i=>QP2=i),btn('দ্বিতীয় ছবি সরান',()=>{QP2=null;redraw()}),inp('source','ছবির উৎস','সংগৃহীত'),btn('ছবির পেছন মুছুন',async()=>{if(!QRAW)return msg.textContent='আগে ছবি দিন।';msg.textContent='পেছনের অংশ মোছা হচ্ছে…';try{QP=await cutout(QRAW);msg.textContent='';redraw()}catch(e){msg.textContent='পেছনের অংশ মোছা যায়নি।'}}),btn('আসল ছবি ফেরান',()=>{QP=QRAW;redraw()}),field('পুরো ছবি দেখান, কাটবে না ',el('input',{type:'checkbox',checked:Q.full,onchange:e=>{Q.full=e.target.checked;redraw()}}))],
+ 'ডিজাইন':()=>[el('div',{className:'thumbs'},...QN.map((n,i)=>{const c=el('canvas',{});quotePaint(c,i);return el('button',{className:i===Q.d?'on':'',onclick:()=>{Q.d=i;show();redraw()}},c,n)}))],
+ 'রং ও ফন্ট':()=>[range('ls','লোগোর মাপ',40,200),range('hs','উক্তির মাপ',50,200),h('লেখার রং'),colors('tc'),h('* দেওয়া শব্দের রং'),colors('hc'),range('ss','সাব-হেডলাইনের মাপ',50,200),h('সাব-হেডলাইনের রং'),colors('sc'),h('মাপ'),chips('size',SIZES.map((s,i)=>[i,`${s[2]} (${s[0]}×${s[1]})`])),h('রং'),chips('color',[['','নিজস্ব'],...['#b3121d','#a80b0b','#8a0f22','#0f2445','#0b5a3c','#16181d','#5c0f28','#0a5e6b','#1c1813','#1239a6','#47207a','#c2410c','#0b69b0','#be1650','#14422b','#33475c'].map(c=>[c,c])],true),h('ফন্ট'),chips('font',[...FONTS,'Noto Sans Devanagari','Noto Naskh Arabic'].map(f=>[f,f])),field('নিজের ফন্ট দিন',el('input',{type:'file',accept:'.ttf,.otf,.woff,.woff2',onchange:async e=>{const f=new FontFace('QFont',await e.target.files[0].arrayBuffer());document.fonts.add(await f.load());Q.font='QFont';redraw()}})),field('QR কোড ',el('input',{type:'checkbox',checked:Q.qr,onchange:e=>{Q.qr=e.target.checked;redraw()}})),btn('এই সাজ ডিফল্ট রাখুন',()=>{const {d,color,font,size,hs,ss,ls,tc,hc,sc,qr}=Q;save('sd-quote',{d,color,font:font==='QFont'?'Hind Siliguri':font,size,hs,ss,ls,tc,hc,sc,qr});msg.textContent='সংরক্ষণ হয়েছে।'})],
+ 'বিজ্ঞাপন':()=>[el('p',{textContent:'১০৮০×২৭০ মাপের ছবি দিন। এটি কার্ডের নিচে বসবে।'}),pick('বিজ্ঞাপনের ছবি',i=>QAD=i),btn('বিজ্ঞাপন সরান',()=>{QAD=null;redraw()})]};
+ function show(){tabs.replaceChildren(...Object.keys(pages).map(n=>el('button',{textContent:n,className:n===tab?'on':'',onclick:()=>{tab=n;show()}})));body.replaceChildren(...pages[tab]())}
+ const blob=()=>new Promise(r=>{quotePaint(cv,Q.d);cv.toBlob(r,'image/png')});
+ const download=async()=>el('a',{href:URL.createObjectURL(await blob()),download:'quote-'+Date.now()+'.png'}).click();
+ const share=async()=>{const files=[new File([await blob()],'quote.png',{type:'image/png'})];if(navigator.canShare?.({files}))navigator.share({files}).catch(()=>{});else download()};
+ show();redraw();
+ return el('div',{className:'ed'},el('div',{className:'pv'},cv),el('div',{className:'box'},tabs,msg,body,el('div',{className:'acts'},el('button',{className:'go',textContent:'ডাউনলোড',onclick:download}),btn('শেয়ার',share))));
+}
+const SPORTS_URL='https://sports.mtvbd.com/admin.html'; // MTVBD Sports এডমিনের ঠিকানা এখানেও বসানো যায়
+function sportsCard(){
+ const a=el('a',{href:SPORTS_URL,target:'_blank',rel:'noopener'},'MTVBD Sports এডমিন',el('small',{textContent:'স্পোর্টস নিউজের এডমিন প্যানেল'}));a.style.background='linear-gradient(135deg,#063d2b,#18925a)';
+ return a;
+}
+function dashPage(){
+ const tiles=[...$('#nav').children].slice(1).map((b,i)=>el('button',{className:'tile',onclick:()=>b.click()},el('i',{className:b.firstChild.className}),el('b',{textContent:b.textContent}),el('span',{textContent:['চ্যানেলের নাম ও লোগো','খবরের ছবি-কার্ড','ব্যক্তি ও উক্তির কার্ড','ম্যাচের ফল ও সেরা খেলোয়াড়','উক্তি সাজান','ভিডিওতে শিরোনাম','ইউটিউব, রিলস ও কভার','শোকের কার্ড','সকালের শুভেচ্ছা','আজকের নামাজের সময়','স্বয়ংক্রিয় পূর্বাভাস','AI দিয়ে খবর নতুন করে লিখুন'][i]||''})));
+ return el('div',{},el('h2',{textContent:(brand.name||'আপনার')+' · ড্যাশবোর্ড'}),el('div',{className:'tiles'},...tiles));
+}
+const TSIZE=[[1280,720,'ইউটিউব ১৬:৯'],[1080,1920,'রিলস ও শর্টস ৯:১৬'],[1640,624,'ফেসবুক কভার']],TN=['ফ্রেম ব্যান্ড','সোনালি তির','গোল বাক্স','ব্রেকিং বাক্স','স্ট্রাইপ ওপর-নিচে','বাঁয়ে বোর্ড'];
+const T=Object.assign({d:0,size:0,color:'',font:'Hind Siliguri',hs:100,ss:100,ls:100,tc:'',hc:'',sc:''},load('sd-thumb',{}),{q:'',hl:'',sub:'',place:'',source:'',zoom:100,ox:0,oy:0,full:false});
+let TP,TP2,TAD;
+function thumbPaint(cv,d,si=T.size){
+ const [W,H]=TSIZE[si];if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const g=cv.getContext('2d'),u=Math.min(W,H)/720,ch=TAD?H-W*120/1280:H,col=T.color||'#a80b0b',tall=H>W,gold='#ffd83d';
+ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const grad=(y0,y1,a,b)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+ const panel=(x,y,w,h,r=0)=>{g.save();g.beginPath();g.roundRect(x,y,w,h,r);g.clip();R(x,y,w,h,col);R(x,y,w,h,grad(y,y+h,'#ffffff14','#00000070'));g.fillStyle='#ffffff10';for(let i=x-h;i<x+w;i+=190*u){g.beginPath();g.moveTo(i,y+h);g.lineTo(i+h,y);g.lineTo(i+h+80*u,y);g.lineTo(i+80*u,y+h);g.fill()}g.restore()};
+ const img=(x,y,w,h)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();R(x,y,w,h,grad(y,y+h,'#8d97a3','#596272'));const one=(m,x,w)=>{const s=(T.full?Math.min:Math.max)(w/m.width,h/m.height)*T.zoom/100;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(m,x+(w-m.width*s)/2+T.ox,y+(h-m.height*s)/2+T.oy,m.width*s,m.height*s);g.restore()};
+  if(TP){if(TP2){one(TP,x,w/2-3);one(TP2,x+w/2+3,w/2-3)}else one(TP,x,w)}else{g.fillStyle='#ffffff2e';g.beginPath();g.moveTo(x,y+h);g.lineTo(x+w*.32,y+h*.45);g.lineTo(x+w*.55,y+h*.72);g.lineTo(x+w*.72,y+h*.52);g.lineTo(x+w,y+h);g.fill()}g.restore()};
+ const head=(x,y,w,h,c,hc,left,px=92)=>{g.save();g.shadowColor=d===5?'#0000':'#0009';g.shadowBlur=8*u;g.shadowOffsetY=4*u;rich(g,T.q||'ভিডিওর শিরোনাম',T.hl,x,y,w,T.sub?h*.7:h,px*u*T.hs/100,T.tc||c,T.hc||hc,T.font,left);if(T.sub)rich(g,T.sub,'',x,y+h*.72,w,h*.28,38*u*T.ss/100,T.sc||gold,T.hc||hc,T.font,left);g.restore()};
+ const tag=(s,x,y,bg,fg)=>{g.font=`700 ${30*u}px '${T.font}'`;const w=g.measureText(s).width+36*u;R(x,y,w,50*u,bg);R(x,y,7*u,50*u,gold);g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(s,x+22*u,y+26*u);return w};
+ R(0,0,W,H,col);let logo=[36*u,36*u,0],low=ch-60*u;
+ if(d===0){const f=16*u,b=tall?ch*.24:ch*.2;img(f,f,W-2*f,ch-b-f);R(0,ch-b-130*u,W,130*u,grad(ch-b-130*u,ch-b,'#0000','#000c'));panel(f,ch-b,W-2*f,b-f);R(f,ch-b,W-2*f,5*u,'#ffffff99');R(f,ch-b+5*u,W-2*f,3*u,gold);head(W/2,ch-b+8*u,W-90*u,b-30*u,'#fff',gold);g.strokeStyle=col;g.lineWidth=f*2;g.strokeRect(0,0,W,ch);g.strokeStyle='#ffffff55';g.lineWidth=2*u;g.strokeRect(f,f,W-2*f,ch-2*f);low=ch-b-44*u}
+ else if(d===1){const b=tall?ch*.3:ch*.24,y=ch-b;img(0,0,W,y);R(0,y-150*u,W,150*u,grad(y-150*u,y,'#0000','#000b'));panel(0,y,W,b);R(0,y-4*u,W,8*u,gold);g.fillStyle=gold;g.beginPath();g.moveTo(W/2-28*u,y);g.lineTo(W/2+28*u,y);g.lineTo(W/2,y+26*u);g.fill();head(W/2,y+26*u,W-90*u,b-40*u,gold,'#fff');logo=[W-36*u,36*u,1];low=y-44*u}
+ else if(d===2){img(0,0,W,ch);R(0,ch*.5,W,ch*.5,grad(ch*.5,ch,'#0000','#000d'));const b=tall?ch*.24:ch*.3,y=ch-b-34*u;g.save();g.shadowColor='#000a';g.shadowBlur=30*u;g.fillStyle=col;g.beginPath();g.roundRect(30*u,y,W-60*u,b,28*u);g.fill();g.restore();panel(30*u,y,W-60*u,b,28*u);g.strokeStyle='#ffffffaa';g.lineWidth=4*u;g.beginPath();g.roundRect(30*u,y,W-60*u,b,28*u);g.stroke();g.strokeStyle=gold;g.lineWidth=2*u;g.beginPath();g.roundRect(42*u,y+12*u,W-84*u,b-24*u,18*u);g.stroke();head(W/2,y+16*u,W-140*u,b-32*u,'#fff',gold);low=y-44*u}
+ else if(d===3){img(0,0,W,ch);R(0,ch*.4,W,ch*.6,grad(ch*.4,ch,'#0000','#000e'));const b=tall?ch*.16:ch*.2,y=ch-b-40*u;panel(40*u,y,W-80*u,b,6*u);R(40*u,y,14*u,b,gold);tag('ব্রেকিং নিউজ',40*u,y-50*u,'#111318','#fff');head(W/2+7*u,y,W-140*u,b,'#fff',gold,false,80);low=y-104*u}
+ else if(d===4){const t=ch*(tall?.15:.17),b=ch*(tall?.3:.3);img(0,t,W,ch-t-b);panel(0,0,W,t);panel(0,ch-b,W,b);R(0,t-4*u,W,8*u,'#fff');R(0,ch-b-4*u,W,8*u,'#fff');head(W/2,ch-b+24*u,W-80*u,b-130*u,'#fff',gold,false,tall?100:70);
+  const it=[['\uf09a',brand.fb,'#4a9bff','Brands',400],['\uf167',brand.yt,'#ff4438','Brands',400],['\uf0ac',brand.web,'#fff','Free',900]].filter(x=>x[1]),cw=W/(it.length||1);it.forEach(([ic,l,c,f,wt],i)=>{g.textBaseline='middle';g.textAlign='left';g.font=`${wt} ${28*u}px 'Font Awesome 6 ${f}'`;g.fillStyle=c;g.fillText(ic,cw*i+24*u,ch-50*u);g.font=`700 ${24*u}px '${T.font}'`;g.fillStyle='#fff';g.fillText(l,cw*i+66*u,ch-50*u,cw-76*u)});logo=[W-36*u,t+24*u,1];low=ch-b-60*u}
+ else{const w=W*(tall?1:.46);if(tall){img(0,ch*.4,W,ch*.6);R(0,0,W,ch*.4,'#f8f4ec');R(0,ch*.4-10*u,W,10*u,col);head(W/2,200*u,W-100*u,ch*.4-240*u,'#161a22',col)}else{img(w-80*u,0,W-w+80*u,ch);g.fillStyle='#f8f4ec';g.beginPath();g.moveTo(0,0);g.lineTo(w+40*u,0);g.lineTo(w-60*u,ch);g.lineTo(0,ch);g.fill();g.strokeStyle=col;g.lineWidth=14*u;g.beginPath();g.moveTo(w+40*u,0);g.lineTo(w-60*u,ch);g.stroke();g.strokeStyle='#d9a93a';g.lineWidth=4*u;g.beginPath();g.moveTo(w+18*u,0);g.lineTo(w-82*u,ch);g.stroke();head(40*u,170*u,w-130*u,ch-250*u,'#161a22',col,true,80);R(0,ch-22*u,w-64*u,22*u,col)}logo=[36*u,30*u,0];low=ch-60*u}
+ const l=E('logo');if(S.logo&&l.naturalWidth){const s=120*u*T.ls/100/Math.max(l.naturalWidth,l.naturalHeight),[x,y,r]=logo;g.drawImage(l,r?x-l.naturalWidth*s:x,y,l.naturalWidth*s,l.naturalHeight*s)}
+ let x=30*u;if(T.place&&d!==5)x+=tag(T.place,x,low,'#000b','#fff')+14*u;if(T.source&&d!==5)tag('ছবি: '+T.source,x,low,'#000b','#fff');
+ if(TAD)g.drawImage(TAD,0,ch,W,H-ch);
+}
+function thumbPage(){
+ const cv=el('canvas',{}),body=el('div',{}),tabs=el('div',{className:'tabs'}),msg=el('p',{});let tab='লেখা',drag;
+ const redraw=()=>Promise.all([`700 40px '${T.font}'`,"400 30px 'Font Awesome 6 Brands'","900 30px 'Font Awesome 6 Free'"].map(f=>document.fonts.load(f,'ক\uf09a').catch(()=>{}))).then(()=>thumbPaint(cv,T.d));
+ cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;cv.onpointermove=e=>{if(!drag)return;const z=cv.width/cv.clientWidth;T.ox+=(e.clientX-drag[0])*z;T.oy+=(e.clientY-drag[1])*z;drag=[e.clientX,e.clientY];thumbPaint(cv,T.d)};
+ const inp=(k,l,ph,area)=>{const i=el(area?'textarea':'input',{placeholder:ph||'',value:T[k]});i.oninput=()=>{T[k]=i.value;redraw()};return field(l,i)};
+ const range=(k,l,a,b)=>field(l,el('input',{type:'range',min:a,max:b,value:T[k],oninput:e=>{T[k]=+e.target.value;redraw()}}));
+ const chips=(k,list,sw)=>el('div',{className:'chips'},...list.map(([v,n])=>{const b=el('button',{textContent:sw&&v?'':n,title:n,className:(sw&&v?'sw ':'')+(T[k]===v?'on':''),onclick:()=>{T[k]=v;show();redraw()}});if(sw&&v)b.style.background=v;return b}));
+ const h=s=>el('b',{textContent:s}),clr=k=>chips(k,[['','নিজস্ব'],...['#ffffff','#141820','#ffd83d','#ffab1a','#d8121f','#1239a6','#0b7a45'].map(x=>[x,x])],true);
+ const pick=(l,done)=>field(l,el('input',{type:'file',accept:'image/*',onchange:e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{done(i);redraw()};i.src=URL.createObjectURL(f)}}));
+ const pages={
+ 'লেখা':()=>[inp('q','শিরোনাম','শিরোনাম লিখুন',true),el('small',{textContent:'অন্য রঙে চাইলে অংশটির দুই পাশে * দিন।'}),inp('hl','হাইলাইট টেক্সট'),inp('sub','সাব-হেডলাইন (ঐচ্ছিক)','',true)],
+ 'ছবি':()=>[pick('ছবি দিন',i=>{TP=i;T.ox=T.oy=0}),range('zoom','ছবির মাপ (কার্ডে টেনে সরান)',50,220),pick('দ্বিতীয় ছবি (পাশাপাশি)',i=>TP2=i),btn('ছবি সরান',()=>{TP=TP2=null;redraw()}),inp('place','ঘটনাস্থল','ময়মনসিংহের ঘটনা'),inp('source','ছবির উৎস','সংগৃহীত'),field('পুরো ছবি দেখান, কাটবে না ',el('input',{type:'checkbox',checked:T.full,onchange:e=>{T.full=e.target.checked;redraw()}}))],
+ 'ডিজাইন':()=>[h('মাপ'),chips('size',TSIZE.map((s,i)=>[i,s[2]])),btn('নিউজ কার্ডের রং ও ফন্ট নিন (একই ব্র্যান্ড)',()=>{T.color=C.color;T.font=C.font;show();redraw()}),el('div',{className:'thumbs'},...TN.map((n,i)=>{const c=el('canvas',{});thumbPaint(c,i);return el('button',{className:i===T.d?'on':'',onclick:()=>{T.d=i;show();redraw()}},c,n)}))],
+ 'রং ও ফন্ট':()=>[range('ls','লোগোর মাপ',40,200),range('hs','শিরোনামের মাপ',50,180),h('লেখার রং'),clr('tc'),h('* দেওয়া শব্দের রং'),clr('hc'),range('ss','সাব-হেডলাইনের মাপ',50,180),h('সাব-হেডলাইনের রং'),clr('sc'),h('রং'),chips('color',[['','নিজস্ব'],...['#a80b0b','#b3121d','#8a0f22','#0f2445','#0b5a3c','#16181d','#5c0f28','#0a5e6b','#1239a6','#47207a','#c2410c','#0b69b0','#be1650'].map(c=>[c,c])],true),h('ফন্ট'),chips('font',FONTS.map(f=>[f,f])),field('নিজের ফন্ট দিন',el('input',{type:'file',accept:'.ttf,.otf,.woff,.woff2',onchange:async e=>{const f=new FontFace('TFont',await e.target.files[0].arrayBuffer());document.fonts.add(await f.load());T.font='TFont';redraw()}})),btn('এই সাজ ডিফল্ট রাখুন',()=>{const {d,size,color,font,hs,ss,ls,tc,hc,sc}=T;save('sd-thumb',{d,size,color,font:font==='TFont'?'Hind Siliguri':font,hs,ss,ls,tc,hc,sc});msg.textContent='সংরক্ষণ হয়েছে।'})],
+ 'বিজ্ঞাপন':()=>[el('p',{textContent:'১২৮০×১২০ মাপের ছবি দিন। এটি কার্ডের নিচে বসবে।'}),pick('বিজ্ঞাপনের ছবি',i=>TAD=i),btn('বিজ্ঞাপন সরান',()=>{TAD=null;redraw()})]};
+ function show(){tabs.replaceChildren(...Object.keys(pages).map(n=>el('button',{textContent:n,className:n===tab?'on':'',onclick:()=>{tab=n;show()}})));body.replaceChildren(...pages[tab]())}
+ const blob=()=>new Promise(r=>{thumbPaint(cv,T.d);cv.toBlob(r,'image/png')});
+ const download=async()=>el('a',{href:URL.createObjectURL(await blob()),download:'thumbnail-'+Date.now()+'.png'}).click();
+ const share=async()=>{const files=[new File([await blob()],'thumbnail.png',{type:'image/png'})];if(navigator.canShare?.({files}))navigator.share({files}).catch(()=>{});else download()};
+ show();redraw();
+ return el('div',{className:'ed'},el('div',{className:'pv'},cv),el('div',{className:'box'},tabs,msg,body,el('div',{className:'acts'},el('button',{className:'go',textContent:'ডাউনলোড',onclick:download}),btn('শেয়ার',share))));
+}
+function rewritePage(){
+ const src=el('textarea',{rows:14,placeholder:'মূল খবরটি এখানে পেস্ট করুন'}),out=el('textarea',{rows:14,placeholder:'নতুন লেখা এখানে আসবে'}),msg=el('p',{}),pass=el('input',{type:'password',value:load('sd-pass','')});
+ const style=el('select',{},...['সাধারণ সংবাদ','সংক্ষিপ্ত সংবাদ','বিস্তারিত প্রতিবেদন','টিভিতে পাঠের উপযোগী'].map(s=>el('option',{textContent:s})));
+ const shingles=t=>{const w=t.split(/[\s,।.!?"'“”‘’]+/).filter(Boolean);return w.slice(4).map((_,i)=>w.slice(i,i+5).join(' '))};
+ const go=el('button',{className:'go',textContent:'AI দিয়ে রিরাইট করুন',onclick:async()=>{if(!src.value.trim())return msg.textContent='আগে খবর দিন।';save('sd-pass',pass.value);go.disabled=true;msg.textContent='লেখা হচ্ছে…';
+  try{const r=await fetch('/api/rewrite',{method:'POST',headers:{'content-type':'application/json','x-pass':pass.value},body:JSON.stringify({text:src.value,style:style.value})}),t=await r.text();if(!r.ok)throw Error(r.status===404?'সার্ভার ফাংশন পাওয়া যায়নি। api ফোল্ডারসহ deploy করুন।':t.slice(0,200));out.value=t;
+   const a=new Set(shingles(src.value)),b=shingles(t),same=b.length?Math.round(b.filter(x=>a.has(x)).length/b.length*100):0;msg.textContent=`মূল লেখার সাথে হুবহু মিল: প্রায় ${same.toLocaleString('bn-BD')}%। তথ্য, নাম ও সংখ্যা মিলিয়ে নিন এবং সূত্র উল্লেখ করুন।`}
+  catch(e){msg.textContent=e.message}go.disabled=false}});
+ return el('div',{className:'box',style:'max-width:900px'},el('h2',{textContent:'নিউজ রিরাইট'}),field('মূল খবর',src),field('লেখার ধরন',style),field('পাসকোড (সার্ভারে দিয়ে থাকলে)',pass),el('div',{className:'acts'},go),msg,field('নতুন লেখা',out),btn('কপি করুন',()=>navigator.clipboard.writeText(out.value)));
+}
+let camView,camList=new Map(),camLocals=[];
+function camSetup(){
+ if(camView)return;
+ let cam=load('sd-cam',null);if(!cam){cam=rid(16)+'.'+rid(16);save('sd-cam',cam)}
+ const bg=el('video',{muted:true,autoplay:true,playsInline:true});bg.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';$('#box').prepend(bg);
+ const grid=el('div',{className:'multi'}),mixer=el('div',{className:'card'}),tiles=new Map();
+ const turn=()=>S.turn?btoa(encodeURIComponent(JSON.stringify({u:S.turn,n:S.turnUser,p:S.turnPass}))):'';
+ const ice=()=>iceFrom({u:S.turn,n:S.turnUser,p:S.turnPass});
+ const take=id=>{set('pgm',id);paint();camView.v.tally(id)};
+ const mixSet=(id,o)=>set('mix',{...S.mix,[id]:{...S.mix[id],...o}});
+ let sig='';
+ function paint(){
+  tiles.forEach((t,id)=>{if(!camList.has(id)){t.box.remove();tiles.delete(id)}});
+  camList.forEach((s,id)=>{let t=tiles.get(id);if(!t){const v=el('video',{muted:true,autoplay:true,playsInline:true}),name=el('span',{});t={v,name,box:el('button',{className:'cam',onclick:()=>take(id)},v,name)};tiles.set(id,t);grid.append(t.box)}
+   if(s.stream&&t.v.srcObject!==s.stream)t.v.srcObject=s.stream;t.name.textContent=(tiles.size>1?[...tiles.keys()].indexOf(id)+1+'. ':'')+s.name+(s.pc?.connectionState==='connected'?'':' (সংযোগ হচ্ছে)');t.box.classList.toggle('on',S.pgm===id)});
+  const live=camList.get(S.pgm)?.stream||null;if(bg.srcObject!==live)bg.srcObject=live;bg.hidden=!live;
+  const now=[...camList.values()].map(s=>s.id+s.name).join();if(now===sig)return;sig=now;
+  mixer.replaceChildren(el('h4',{textContent:'অডিও মিক্সার'}),...(camList.size?[...camList.values()].map(s=>{const m=S.mix[s.id]||{};return el('label',{},s.name,el('input',{type:'range',min:0,max:100,value:m.vol??100,oninput:e=>mixSet(s.id,{vol:+e.target.value})}),el('input',{type:'checkbox',checked:!!m.mute,onchange:e=>mixSet(s.id,{mute:e.target.checked})}),'মিউট')}):[el('small',{textContent:'এখনো কোনো সোর্স যুক্ত হয়নি।'})]))}
+ const v=viewer(cam,'lo',ice,l=>{camList=l;paint()});
+ setInterval(()=>v.tally(S.pgm),3000);
+ camView={cam,grid,mixer,v,turn,ice,paint};
+}
+function camPanel(){
+ camSetup();const {cam,mixer,turn,ice,grid,paint}=camView,base=location.href.split('#')[0].replace(/index\.html$/,'');
+ $('#page').replaceChildren(grid);paint();
+ const invite=base+'camera.html#cam='+cam+(turn()?'~'+turn():'');
+ const card=(t,...k)=>el('div',{className:'card'},el('h4',{textContent:t}),...k);
+ const qr=el('div',{className:'qr'});if(window.qrcode){const q=qrcode(0,'L');q.addData(invite);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true})}
+ const copy=t=>btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(t));
+ const vs=el('select',{}),as=el('select',{}),note=el('small',{});
+ const devices=async()=>{const d=await navigator.mediaDevices.enumerateDevices();for(const [sel,k] of [[vs,'videoinput'],[as,'audioinput']])sel.replaceChildren(...d.filter(x=>x.kind===k).map((x,i)=>el('option',{value:x.deviceId,textContent:x.label||(k==='videoinput'?'ক্যামেরা ':'মাইক ')+(i+1)})))};
+ devices().catch(()=>{});
+ const add=async video=>{try{const stream=await navigator.mediaDevices.getUserMedia(video?{video:{deviceId:vs.value?{exact:vs.value}:undefined,width:{ideal:1920},height:{ideal:1080}}}:{audio:{deviceId:as.value?{exact:as.value}:undefined,echoCancellation:false,noiseSuppression:false}});
+   const name=stream.getTracks()[0].label||(video?'এই ডিভাইসের ক্যামেরা':'এই ডিভাইসের মাইক');camLocals.push(publisher(cam,stream,name,ice(),rid(6),()=>{}));note.textContent=name+' যুক্ত হচ্ছে…';devices()}catch(e){note.textContent='ডিভাইস চালু করা যায়নি। অনুমতি দিন।'}};
+ const ck=(k,l)=>el('label',{},el('input',{type:'checkbox',checked:S[k],onchange:e=>set(k,e.target.checked)}),l);
+ const tx=(k,l,ph)=>field(l,el('input',{value:S[k],placeholder:ph,onchange:e=>{set(k,e.target.value);[...$('#nav').children].find(b=>b.textContent==='ক্যামেরা').click()}}));
+ return [card('প্রোগ্রাম',ck('camOverlay','লাইভ কন্ট্রোলের ওভারলে দেখাবে'),ck('afv','শুধু লাইভ ক্যামেরার অডিও (মাইক সোর্স সবসময়)'),el('div',{className:'chips'},btn('ক্যামেরা বন্ধ (ফাঁকা)',()=>{set('pgm','');paint()}))),
+  card('আমন্ত্রণ পাঠান',el('input',{value:invite,readOnly:true}),el('div',{className:'chips'},copy(invite),btn('শেয়ার',()=>navigator.share?navigator.share({url:invite}).catch(()=>{}):navigator.clipboard.writeText(invite))),qr),
+  mixer,card('এই ডিভাইস থেকে যোগ করুন',field('ক্যামেরা / ক্যাপচার কার্ড',vs),btn('ক্যামেরা যোগ',()=>add(true)),field('মাইক / অডিও ইনপুট',as),btn('মাইক যোগ',()=>add(false)),note,el('div',{},btn('যোগ করা ডিভাইস বন্ধ',()=>{camLocals.forEach(p=>p.stop());camLocals=[]}))),
+  card('TURN সার্ভার (মোবাইল ডাটায় সংযোগ না হলে)',tx('turn','ঠিকানা','turn:host:3478'),tx('turnUser','ইউজার',''),tx('turnPass','পাসওয়ার্ড',''))];
+}
+function pgmLink(){camSetup();const t=camView.turn();return location.href.split('#')[0].replace(/index\.html$/,'').replace(/\/?$/,'/')+'program.html#pgm='+id+'~'+camView.cam+(t?'~'+t:'')}
 /* real-time sync: same browser via BroadcastChannel, other devices via encrypted MQTT */
 const bc=new BroadcastChannel('sd-'+room);
 const bytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
@@ -592,9 +776,9 @@ function control(){
  'স্পোর্টস লাইভ':()=>[card('স্কোর',ck('sports','স্কোর দেখান'),tx('score','স্কোর'),el('div',{className:'chips'},...['চার!','ছক্কা!','আউট!','গোল!'].map(t=>btn(t,()=>{set('flash',t);setTimeout(()=>set('flash',''),2500)}))))],
  'রং ও মাপ':()=>[colors('main','মূল রং'),colors('cbg','ক্যাপশনের বার'),colors('bbg','এইমাত্র খবরের বার'),colors('tbg','শিরোনামের বার'),card('মাপ',rg('scale','লেখা ও বারের মাপ',70,130,'%'),rg('off','নিচ থেকে কত ওপরে',0,30,'%'))],
  'অন্য ঠিকানা ও ক্যাপশন':()=>[card('জায়গা ও লাইভ লেখা',tx('place','কোথা থেকে','যেমন: শাহবাগ, ঢাকা'),ck('live','লাল লেখা থাকবে'),tx('liveText','লাল লেখাটি'))],
- 'ক্যামেরা':()=>[card('ক্যামেরা',note('যে ডিভাইসে আউটপুট খোলা, সেই ডিভাইসের ক্যামেরা দেখাবে।'),ck('cam','ক্যামেরা চালু'))],
- 'OBS ও vMix':()=>[card('Browser Source লিংক',note('মাপ ১৯২০×১০৮০ (লম্বালম্বি হলে ১০৮০×১৯২০)। লিংকটি গোপন রাখুন।'),el('input',{value:link,readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(link)))]};
- $('#home').append(...[['#live','লাইভ কন্ট্রোল','OBS, vMix ও Prism-এর ওভারলে চালান','#8f0f1c,#e0391f'],['#studio','স্টুডিও','ব্র্যান্ড, ফটোকার্ড ও অন্যান্য ডিজাইন','#101b33,#2c5aa8']].map(([href,t,d,c])=>{const x=el('a',{href},t,el('small',{textContent:d}));x.style.background=`linear-gradient(135deg,${c})`;return x}));
+ 'ক্যামেরা':()=>camPanel(),
+ 'OBS ও vMix':()=>[card('Browser Source লিংক',note('মাপ ১৯২০×১০৮০ (লম্বালম্বি হলে ১০৮০×১৯২০)। লিংকটি গোপন রাখুন।'),el('input',{value:link,readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(link))),card('Cam output source link',note('ক্যামেরার প্রোগ্রাম ফিড (চাইলে ওভারলেসহ)। OBS-এ "Control audio via OBS" চালু করুন।'),el('input',{value:pgmLink(),readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(pgmLink())))]};
+ $('#home').append(...[['#live','লাইভ কন্ট্রোল','OBS, vMix ও Prism-এর ওভারলে চালান','#8f0f1c,#e0391f'],['#studio','স্টুডিও','ব্র্যান্ড, ফটোকার্ড ও অন্যান্য ডিজাইন','#101b33,#2c5aa8']].map(([href,t,d,c])=>{const x=el('a',{href},t,el('small',{textContent:d}));x.style.background=`linear-gradient(135deg,${c})`;return x}),sportsCard());
  let tools;const nav=$('#nav');
  const menu=(items,icons)=>{const open=i=>{[...nav.children].forEach((b,j)=>b.className=i===j?'on':'');nav.classList.remove('open');items[i][1]()};nav.replaceChildren(...items.map(([n],i)=>el('button',{title:n,onclick:()=>open(i)},el('i',{className:'fa-solid fa-'+(icons[i]||'circle')}),el('span',{textContent:n}))));open(0)};
  const view=(boxOn,cvOn,panelOn,node)=>{$('#box').hidden=!boxOn;$('#cv').hidden=!cvOn;$('#panel').hidden=!panelOn;$('.wrap').classList.toggle('full',!panelOn);$('#page').replaceChildren(...(node?[node]:[]));fit()};
@@ -602,7 +786,7 @@ function control(){
  function route(){const r=location.hash.slice(1),live=r==='live',st=r==='studio';document.body.className=live?'live':st?'studio':'';$('#home').hidden=live||st;$('.wrap').hidden=!(live||st);for(const i of ['burger','col','back'])$('#'+i).hidden=!(live||st);
   $('#ttl').textContent=live?'লাইভ কন্ট্রোল':st?'স্টুডিও':'সম্প্রচার ডেস্ক';
   if(live)menu(Object.keys(tabs).map(n=>[n,()=>{view(true,false,true);panel(tabs,n)}]),['palette','wand-magic-sparkles','newspaper','bolt','rss','closed-captioning','tower-broadcast','rectangle-ad','trophy','sliders','location-dot','video','display']);
-  if(st){tools=tools||studio();delete tools['নিউজ ফটোকার্ড'];delete tools['প্রো কার্ড'];menu([['ব্র্যান্ড সেটাপ',()=>view(false,false,false,brandPage())],['নিউজ ফটোকার্ড',()=>view(false,false,false,cardPage())],['প্রো কার্ড',()=>view(false,false,false,proPage())],['স্পোর্টস কার্ড',()=>view(false,false,false,sportPage())],...Object.keys(tools).map(n=>[n,n==='আবহাওয়া'?()=>view(false,false,false,weatherPage()):()=>{view(false,n!=='নিউজ রিরাইট',true);panel(tools,n)}])],['gear','newspaper','id-card','trophy','quote-left','clapperboard','image','dove','sun','mosque','cloud-sun','pen'])}}
+  if(st){tools=tools||studio();delete tools['নিউজ ফটোকার্ড'];delete tools['প্রো কার্ড'];menu([['ড্যাশবোর্ড',()=>view(false,false,false,dashPage())],['ব্র্যান্ড সেটাপ',()=>view(false,false,false,brandPage())],['নিউজ ফটোকার্ড',()=>view(false,false,false,cardPage())],['প্রো কার্ড',()=>view(false,false,false,proPage())],['স্পোর্টস কার্ড',()=>view(false,false,false,sportPage())],...Object.keys(tools).map(n=>[n,n==='থাম্বনেইল ও কভার'?()=>view(false,false,false,thumbPage()):n==='নিউজ রিরাইট'?()=>view(false,false,false,rewritePage()):n==='আবহাওয়া'?()=>view(false,false,false,weatherPage()):n==='উক্তির কার্ড'?()=>view(false,false,false,quotePage()):()=>{view(false,n!=='নিউজ রিরাইট',true);panel(tools,n)}])],['gauge-high','gear','newspaper','id-card','trophy','quote-left','clapperboard','image','dove','sun','mosque','cloud-sun','pen'])}}
  $('#burger').onclick=()=>nav.classList.toggle('open');$('#col').onclick=()=>{document.body.classList.toggle('col');fit()};$('#back').onclick=()=>location.hash='';
  addEventListener('hashchange',route);route();
 }

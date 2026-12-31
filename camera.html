@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>প্রতিনিধি ক্যামেরা</title>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script><script src="rtc.js"></script>
+<style>body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif}video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+.bar{position:fixed;left:0;right:0;padding:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:#000a}#top{top:0}#bot{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;padding:11px 14px;border-radius:10px;border:0}button{background:#2a3350;color:#fff}#go{background:#e0391f;font-weight:700}#tally{display:none;background:#e0101c;padding:8px 18px;border-radius:8px;font-weight:800}.live #tally{display:block}.live video{box-shadow:inset 0 0 0 6px #e0101c}</style></head><body>
+<video id="v" autoplay muted playsinline></video>
+<div class="bar" id="top"><span id="tally">ON AIR</span><span id="info">নাম লিখে ক্যামেরা চালু করুন। ফোন আড়াআড়ি রাখুন।</span></div>
+<div class="bar" id="bot"><input id="name" placeholder="আপনার নাম / ক্যামেরা ১" maxlength="30"><select id="res"><option value="720">720p (মোবাইল ডাটা)</option><option value="1080">1080p (ভালো Wi-Fi)</option></select><button id="go">ক্যামেরা চালু করুন</button><button id="flip" hidden>ক্যামেরা বদলান</button><button id="mic" hidden>মাইক বন্ধ করুন</button></div>
+<script>
+const $=id=>document.getElementById(id),[cam,turn]=location.hash.slice(5).split('~');
+let pub,stream,face='environment',lock;const state={};
+const video=()=>({facingMode:face,width:{ideal:$('res').value==='1080'?1920:1280},height:{ideal:+$('res').value},frameRate:{ideal:30}});
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}};
+$('name').value=store('cam-name')||'';
+function info(o){Object.assign(state,o);if('live' in o)document.body.classList.toggle('live',o.live);$('info').textContent=(state.online===false?'ইন্টারনেট সংযোগ নেই':state.viewers?'স্টুডিওতে ছবি যাচ্ছে':'স্টুডিওর সংযোগের অপেক্ষায়…')}
+const keepAwake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pub)keepAwake()});
+$('go').onclick=async()=>{
+ if(!cam.includes('.'))return $('info').textContent='আমন্ত্রণ লিংকটি সঠিক নয়।';
+ try{stream=await navigator.mediaDevices.getUserMedia({video:video(),audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){return $('info').textContent='ক্যামেরা ও মাইকের অনুমতি দিন। লিংকটি Chrome বা Safari-তে খুলুন।'}
+ $('v').srcObject=stream;const name=$('name').value.trim()||'ক্যামেরা';store('cam-name',name);const me=store('cam-id')||rid(6);store('cam-id',me);
+ let ice={};try{ice=turn?JSON.parse(decodeURIComponent(atob(turn))):{}}catch(e){}
+ pub=publisher(cam,stream,name,iceFrom(ice),me,info);keepAwake();
+ $('go').hidden=$('name').hidden=$('res').hidden=true;$('flip').hidden=$('mic').hidden=false};
+$('flip').onclick=async()=>{face=face==='environment'?'user':'environment';stream.getVideoTracks()[0]?.stop();try{const s=await navigator.mediaDevices.getUserMedia({video:video()});pub.swap(s.getVideoTracks()[0]);$('v').srcObject=null;$('v').srcObject=stream}catch(e){$('info').textContent='ক্যামেরা বদলানো যায়নি।'}};
+$('mic').onclick=()=>{const t=stream.getAudioTracks()[0];t.enabled=!t.enabled;$('mic').textContent=t.enabled?'মাইক বন্ধ করুন':'মাইক চালু করুন'};
+</script></body></html>
