@@ -40,3 +40,17 @@ function viewer(cam,q,getIce,onChange){
  setInterval(()=>list.forEach(s=>{if(Date.now()-s.seen>8000&&s.pc?.connectionState!=='connected')drop(s.id)}),3000);
  return {list,tally:live=>ch.send({type:'tally',live})}
 }
+
+// split screen for "প্রতিনিধি লাইভ": used by the control preview and by the program output
+function compose(root,list,R,video){
+ const has=i=>list.get(i)?.stream?.getVideoTracks().length,reps=(R.reps||[]).filter(i=>i!==R.studio&&has(i));
+ const ids=(R.mode==='studio'?[R.studio]:R.mode==='one'?[R.studio,reps[0]]:R.mode==='multi'?[R.studio,...reps]:reps).filter(i=>i&&has(i)).slice(0,6);
+ const grid=(n)=>n<2?[[2.3,6,95.4,66]]:n===2?[[2.3,11,47.4,56],[50.3,11,47.4,56]]:n===3?[[2.3,6,49.2,66],[51.9,6,45.8,32.6],[51.9,39.4,45.8,32.6]]:Array.from({length:n},(_,i)=>{const c=n>4?3:2,w=(95.4-(c-1)*.5)/c;return [2.3+(i%c)*(w+.5),6+Math.floor(i/c)*33.4,w,32.6]});
+ const rects=grid(ids.length);
+ root.querySelectorAll('.rbox').forEach(b=>{if(!ids.includes(b.dataset.id))b.style.opacity=0});
+ ids.forEach((id,i)=>{let b=root.querySelector(`.rbox[data-id="${id}"]`);if(!b){b=document.createElement('div');b.className='rbox';b.dataset.id=id;b.append(document.createElement('span'));root.append(b)}
+  const v=video(id);if(v&&v.parentNode!==b){b.prepend(v);v.play?.().catch(()=>{})}
+  const [x,y,w,h]=rects[i];Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%',opacity:1});
+  const label=R.labels?.[id]??list.get(id).name;b.lastChild.textContent=label;b.lastChild.hidden=!label});
+ return ids;
+}

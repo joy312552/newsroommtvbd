@@ -7,6 +7,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="rtc.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="cloud.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri',sans-serif;background:#eef1f0;color:#14211f}
 header{background:#0f3d3a;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}header b{margin-right:auto;font-size:20px}
@@ -106,6 +108,13 @@ details{border:1px solid #e2e6ee;border-radius:12px;padding:10px;margin-bottom:1
 .d5 #live{width:140px;height:44px;font-size:26px;gap:9px}.d5 #live:before{width:11px;height:11px}
 .multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}.cam{padding:0!important;overflow:hidden;border:3px solid #33406a!important;background:#000!important;position:relative}.cam video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.cam span{position:absolute;left:0;bottom:0;background:#000b;color:#fff;padding:1px 8px;font-size:13px}.cam.on{border-color:#e0101c!important;box-shadow:0 0 0 2px #e0101c}.qr{background:#fff;border-radius:8px;margin-top:8px;max-width:240px}.qr svg{display:block;width:100%;height:auto}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px;text-align:left;border-radius:16px;box-shadow:0 6px 20px #10203014;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.tile i{font-size:22px;color:#fff;background:#101b33;border-radius:10px;width:44px;height:44px;display:grid;place-items:center}.tile b{font-size:17px}.tile span{font-size:13px;color:#667}
+.split{background:radial-gradient(circle at 12% 30%,#b3121d55,transparent 40%),radial-gradient(circle at 88% 70%,#b3121d44,transparent 40%),repeating-linear-gradient(90deg,transparent 0 9.9%,#ffffff0d 9.9% 10%),linear-gradient(160deg,#2a060b,#0b0d14 55%,#220509);container-type:size}
+.rbox{position:absolute;box-sizing:border-box;border:.18cqw solid #fff;overflow:hidden;background:#000;box-shadow:0 .6cqw 1.6cqw #000a;transition:all .45s ease}
+.rbox video{position:static!important;display:block;width:100%!important;height:100%!important;object-fit:cover;opacity:1!important}
+.rbox span{position:absolute;left:0;top:0;background:linear-gradient(#e0202c,#9c0812);color:#fff;font:700 1.5cqw/1.9 'Anek Bangla','Hind Siliguri',sans-serif;padding:0 2.2cqw 0 .8cqw;clip-path:polygon(0 0,100% 0,calc(100% - 1cqw) 100%,0 100%);border-bottom:.15cqw solid #f7d27a;white-space:nowrap}
+.repprev{position:relative;aspect-ratio:16/9;margin-top:12px;border-radius:8px;overflow:hidden}
+.pst{display:block;margin:4px 0 10px;font-size:13px}
+#gate{position:fixed;inset:0;z-index:80;background:#0b1020f2;display:grid;place-items:center;padding:16px}#gate>div{background:#fff;color:#152033;border-radius:16px;padding:24px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px}
 </style></head><body>
 <div id="app">
 <div id="top"><button id="burger"><i class="fa-solid fa-bars"></i></button><button id="col"><i class="fa-solid fa-angles-left"></i></button><b id="ttl"></b><button id="back">হোম</button></div><div id="home"></div>
@@ -121,7 +130,7 @@ const [room,keyHex]=id.split('.'), MEDIA=['logo','frame','tlogo','adTop','adBig'
 let S=Object.assign({design:'d4',head:'আপনার শিরোনাম এখানে লিখুন',heads:'',auto:false,sec:8,ticker:'টিকারের খবর এখানে লিখুন',speed:30,tag:'এইমাত্র',cap:'',capSub:'',place:'',live:true,cam:false,sports:false,score:'বাংলাদেশ ০/০ (০.০)',flash:'',tc:'#ffffff',logo:'',ad:'',frame:'',logoOn:true,adOn:false},load('sd-state',{}));
 
 const FEEDS=[['প্রথম আলো','https://www.prothomalo.com/feed/'],['বিবিসি বাংলা','https://feeds.bbci.co.uk/bengali/rss.xml'],['জাগো নিউজ','https://www.jagonews24.com/rss/rss.xml'],['বাংলা ট্রিবিউন','https://www.banglatribune.com/feed/'],['রাইজিংবিডি','https://www.risingbd.com/rss/rss.xml'],['ডেইলি বাংলাদেশ','https://www.daily-bangladesh.com/rss/rss.xml'],['বিডি২৪লাইভ','https://www.bd24live.com/bangla/feed']];
-const NEW={pgm:'',mix:{},camOverlay:true,afv:true,turn:'',turnUser:'',turnPass:'',air:true,logoSide:'auto',logoX:0,logoY:0,lang:'bn',ratio:0,tkOn:true,tkAuto:false,src:true,tkLines:'',tkLabel:'',speed:110,clock:true,brkOn:true,brkAuto:false,brkLines:'',capOn:true,subj:'',rep:'',feeds:[FEEDS[0][1],FEEDS[1][1]],custom:[],logoSize:100,spin:false,logoName:'',liveText:'LIVE',tlogo:'',adTop:'',adBig:'',adLeft:'',adFull:'',fullDur:15,fullEvery:0,fullNow:false,main:'',cbg:'',bbg:'',tbg:'',scale:100,off:0};
+const NEW={liveSize:100,rl:{mode:'one',studio:'',reps:[],labels:{}},pgm:'',mix:{},camOverlay:true,afv:true,turn:'',turnUser:'',turnPass:'',air:true,logoSide:'auto',logoX:0,logoY:0,lang:'bn',ratio:0,tkOn:true,tkAuto:false,src:true,tkLines:'',tkLabel:'',speed:110,clock:true,brkOn:true,brkAuto:false,brkLines:'',capOn:true,subj:'',rep:'',feeds:[FEEDS[0][1],FEEDS[1][1]],custom:[],logoSize:100,spin:false,logoName:'',liveText:'LIVE',tlogo:'',adTop:'',adBig:'',adLeft:'',adFull:'',fullDur:15,fullEvery:0,fullNow:false,main:'',cbg:'',bbg:'',tbg:'',scale:100,off:0};
 for(const k in NEW)if(!(k in S)||typeof S[k]!==typeof NEW[k])S[k]=NEW[k];
 // name, main, caption bg, breaking bg, ticker bg, align, logo side, slanted
 const LOOK={d1:['ডিজাইন ১','#b3121d','#15181eee','#f1f2f4','#0d0f13','left','right'],d2:['ডিজাইন ২','#a80f17','#0c0d10f2','#f4f4f4','#15171c','left','left'],d3:['ডিজাইন ৩','#a57312','#f2f2f0','#fafafa','#111215','left','left'],d4:['ডিজাইন ৪','#a3121f','#0b0c10d0','#72101cf2','#08090b','center','right'],d5:['ডিজাইন ৫','#0d4c9a','#f6f7f9','#eef1f5','#0b1a36','left','right'],d6:['ডিজাইন ৬','#9c0f16','#f7f7f7','#ededed','#f9f9f9','left','right'],d7:['ডিজাইন ৭','#9a7110','linear-gradient(90deg,#141008,#8a6410)','#f3f3f3','#0e0e0e','left','right'],d8:['ডিজাইন ৮','#0b5c43','#f4f5f4','#13241fF5','#f7f7f7','left','right','slant'],custom:['নিজের ফ্রেম','#b3121d','transparent','transparent','transparent','left','right']};
@@ -195,7 +204,7 @@ function render(){
  vis(E('frame'),S.design==='custom'&&S.frame);vis(E('logo'),S.logoOn&&S.logo,'down');E('logo').style.maxWidth=E('logo').style.maxHeight='none';E('logo').style.width=1.5*S.logoSize+'px';E('logo').className=S.spin?'spin':'';
  vis(E('name'),S.logoOn&&!S.logo&&S.logoName,'down');text(E('name'),S.logoName);
  vis(E('adTop'),S.adOn&&S.adTop,'wipe');vis(E('adBig'),S.adOn&&S.adBig,'up');
- vis(E('live'),S.live,'down');text(E('live'),S.liveText);vis(E('place'),S.place,'wipe');text(E('place'),S.place);
+ vis(E('live'),S.live,'down');text(E('live'),S.liveText);E('live').style.zoom=S.liveSize/100;vis(E('place'),S.place,'wipe');text(E('place'),S.place);
  // logo: side plus free movement
  const at=S.logoSide==='auto'?side:S.logoSide,bug=E('bug'),W=S.ratio?1080:1920,H=S.ratio?1920:1080;
  bug.style.width=Math.max(150,1.5*S.logoSize)+'px';bug.style.left=at==='left'?'52px':'';bug.style.right=at==='right'?'52px':'';bug.style.translate=`${S.logoX/100*W}px ${S.logoY/100*H}px`;
@@ -390,7 +399,7 @@ function detail(g,x,y,w,h,u,a='#ffd83d'){g.save();g.beginPath();g.rect(x,y,w,h);
  g.fillStyle='#ffffff2a';for(let i=0;i<9;i++)for(let j=0;j<5;j++){const r=(1-i/10)*4*u;g.beginPath();g.arc(x+18*u+i*17*u,y+h-18*u-j*17*u,r,0,7);g.arc(x+w-18*u-i*17*u,y+18*u+j*17*u,r,0,7);g.fill()}
  g.strokeStyle=a+'99';g.lineWidth=2*u;g.beginPath();g.roundRect(x+20*u,y+20*u,w-40*u,h-40*u,16*u);g.stroke();
  g.strokeStyle=a;g.lineWidth=6*u;for(const [cx,cy,dx,dy] of [[x+20*u,y+20*u,1,1],[x+w-20*u,y+20*u,-1,1],[x+20*u,y+h-20*u,1,-1],[x+w-20*u,y+h-20*u,-1,-1]]){g.beginPath();g.moveTo(cx+dx*46*u,cy);g.lineTo(cx,cy);g.lineTo(cx,cy+dy*46*u);g.stroke()}g.restore()}
-const K=Object.assign({sport:'football',type:'result',d:0,lang:'bn',font:'Anek Bangla',color:'',size:0},load('sd-sport',{}),{ta:'',tb:'',sa:'',sb:'',oa:'',ob:'',pa:'',pb:'',tour:'',result:'',info:'',player:'',team:'',s1:'',s2:'',s3:'',zoom:100,ox:0,oy:0,cut:false});
+const K=Object.assign({mdate:'',mtime:'',venue:'',runs:'',balls:'',fours:'',sixes:'',wk:'',rc:'',overs:'',maidens:'',sport:'football',type:'result',d:0,lang:'bn',font:'Anek Bangla',color:'',size:0},load('sd-sport',{}),{mdate:'',mtime:'',venue:'',runs:'',balls:'',fours:'',sixes:'',wk:'',rc:'',overs:'',maidens:'',ta:'',tb:'',sa:'',sb:'',oa:'',ob:'',pa:'',pb:'',tour:'',result:'',info:'',player:'',team:'',s1:'',s2:'',s3:'',zoom:100,ox:0,oy:0,cut:false});
 let KP,KP2,KA,KB,KAD;
 const SPORTS={football:['ফুটবল','#063d2b','#a8ff2a'],cricket:['ক্রিকেট','#7c0a1c','#ffd23a'],kabaddi:['কাবাডি','#4a1605','#ff9d2e'],volleyball:['ভলিবল','#0b2463','#39e1ff']};
 function ball(g,x,y,r,sport,a){g.save();g.translate(x,y);g.rotate(-.5);const q=g.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);const c={football:['#fff','#9aa3a8'],cricket:['#e5383b','#640d14'],kabaddi:[a,'#7a3d00'],volleyball:['#fff3b0','#d99a00']}[sport];q.addColorStop(0,c[0]);q.addColorStop(1,c[1]);g.fillStyle=q;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.clip();g.strokeStyle=sport==='cricket'?'#fff':'#14202b';g.lineWidth=r*.04;
@@ -398,6 +407,7 @@ function ball(g,x,y,r,sport,a){g.save();g.translate(x,y);g.rotate(-.5);const q=g
  else if(sport==='football'){const penta=(px,py,s,rot)=>{g.beginPath();for(let i=0;i<5;i++){const an=rot+i*1.2566;g.lineTo(px+Math.cos(an)*s,py+Math.sin(an)*s)}g.closePath();g.fillStyle='#14202b';g.fill()};penta(0,0,r*.34,-1.57);for(let i=0;i<5;i++){const an=-1.57+i*1.2566;g.beginPath();g.moveTo(Math.cos(an)*r*.34,Math.sin(an)*r*.34);g.lineTo(Math.cos(an)*r*.72,Math.sin(an)*r*.72);g.stroke();penta(Math.cos(an)*r*.96,Math.sin(an)*r*.96,r*.24,an+3.14)}}
  else for(let i=0;i<3;i++){g.rotate(2.094);for(const o of [.35,.55]){g.beginPath();g.arc(r*o*2,0,r*1.15,2,4.3);g.stroke()}}g.restore()}
 function sportPaint(cv,d){
+ if((K.type!=='result'&&K.type!=='potm')||(K.type==='result'&&d>=2))return sportPaint2(cv,d);
  const [W,H0]=SIZES[[0,1][K.size]],H=KAD?Math.max(H0,1350):H0,ch=KAD?H-W/4:H,u=W/1080,k=ch/1350;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  const g=cv.getContext('2d'),[,dc,a]=SPORTS[K.sport],col=K.color||dc,bn=K.lang==='bn',Y=v=>v*k;
  const t=(s,x,y,px,c='#fff',al='center',max=W-90*u)=>{let z=px*u*Math.max(k,.82);do{g.font=`700 ${z}px 'Bebas Neue','${K.font}'`;z-=2}while(g.measureText(s).width>max&&z>14);g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y)};
@@ -429,8 +439,7 @@ function sportPaint(cv,d){
  const F=Y(78);g.fillStyle='#000b';g.fillRect(0,ch-F,W,F);g.fillStyle=a;g.fillRect(0,ch-F,W,4*u);
  const it=[['\uf09a',brand.fb,'#4a9bff','Brands',400],['\uf167',brand.yt,'#ff3b30','Brands',400],['\uf0ac',brand.web,a,'Free',900]].filter(x=>x[1]),cw=W/(it.length||1);
  it.forEach(([ic,label,c,fam,wt],i)=>{const x=cw*i+44*u;g.font=`${wt} ${30*u}px 'Font Awesome 6 ${fam}'`;g.fillStyle=c;g.textAlign='left';g.textBaseline='middle';g.fillText(ic,x,ch-F/2);t(label,x+44*u,ch-F/2,28,'#fff','left',cw-100*u)});
- const l=E('logo');if(S.logo&&l.naturalWidth){g.fillStyle=col;g.beginPath();g.moveTo(W-300*u,0);g.quadraticCurveTo(W-240*u,190*u,W,190*u);g.lineTo(W,0);g.fill();g.strokeStyle=a;g.lineWidth=5*u;g.stroke();const s=150*u/Math.max(l.naturalWidth,l.naturalHeight);g.drawImage(l,W-105*u-l.naturalWidth*s/2,80*u-l.naturalHeight*s/2,l.naturalWidth*s,l.naturalHeight*s)}
- t(bnDate(),36*u,48*u,30,'#fff','left');
+ const l=E('logo');if(S.logo&&l.naturalWidth){const z=170*u/Math.max(l.naturalWidth,l.naturalHeight);g.drawImage(l,W-40*u-l.naturalWidth*z,36*u,l.naturalWidth*z,l.naturalHeight*z)}
  if(KAD)g.drawImage(KAD,0,ch,W,W/4);
 }
 function sportPage(){
@@ -441,14 +450,16 @@ function sportPage(){
  const chips=(k,list)=>el('div',{className:'chips'},...list.map(([v,n])=>el('button',{textContent:n,className:K[k]===v?'on':'',onclick:()=>{K[k]=v;show();redraw()}})));
  const pick=(l,done,person)=>field(l,el('input',{type:'file',accept:'image/*',onchange:e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=async()=>{let r=i;if(person&&K.cut&&K.type==='potm'){msg.textContent='পেছনের অংশ মোছা হচ্ছে…';try{r=await cutout(i);msg.textContent=''}catch(x){K.cut=false;msg.textContent='পেছনের অংশ মোছা যায়নি।'}}done(r);redraw()};i.src=URL.createObjectURL(f)}}));
  const pages={
- 'তথ্য':()=>K.type==='potm'?[inp('player','খেলোয়াড়ের নাম'),inp('team','দলের নাম'),inp('s1','পরিসংখ্যান ১','যেমন: ২ গোল'),inp('s2','পরিসংখ্যান ২'),inp('s3','পরিসংখ্যান ৩'),inp('tour','টুর্নামেন্টের নাম'),inp('info','ম্যাচের তথ্য','ফাইনাল')]:
+ 'তথ্য':()=>K.type==='match'?[inp('ta','দল ১'),pick('দল ১-এর লোগো (ঐচ্ছিক)',m=>KA=m),inp('tb','দল ২'),pick('দল ২-এর লোগো (ঐচ্ছিক)',m=>KB=m),inp('tour','টুর্নামেন্টের নাম'),inp('info','ম্যাচ নম্বর / পর্ব','ম্যাচ ১৪'),inp('mdate','খেলার তারিখ','২ জানুয়ারি, শনিবার'),inp('mtime','সময়','বিকাল ৩:০০'),inp('venue','ভেন্যু')]:
+  ['bat','bowl','fifty','century'].includes(K.type)?[inp('player','খেলোয়াড়ের নাম'),...(K.type==='bowl'?[inp('wk','উইকেট','৩ লিখুন ইংরেজি সংখ্যায়: 3'),inp('rc','দেওয়া রান (ইংরেজি সংখ্যা)','22'),inp('overs','ওভার','4'),inp('maidens','মেডেন','0')]:[inp('runs','রান (ইংরেজি সংখ্যা)','59'),inp('balls','বল','29'),...(K.type==='bat'?[inp('fours','চার','4'),inp('sixes','ছক্কা','4')]:[])]),inp('ta','দল ১'),inp('tb','দল ২'),inp('tour','টুর্নামেন্ট','D3 T20'),inp('info','ম্যাচ নম্বর','ম্যাচ ১৪')]:
+  K.type==='potm'?[inp('player','খেলোয়াড়ের নাম'),inp('team','দলের নাম'),inp('s1','পরিসংখ্যান ১','যেমন: ২ গোল'),inp('s2','পরিসংখ্যান ২'),inp('s3','পরিসংখ্যান ৩'),inp('tour','টুর্নামেন্টের নাম'),inp('info','ম্যাচের তথ্য','ফাইনাল')]:
   K.sport==='cricket'?[inp('result','ম্যাচের ফলাফল','বাংলাদেশ ৩ উইকেটে জয়ী'),inp('tour','টুর্নামেন্টের নাম'),...['a','b'].flatMap((x,i)=>[el('h4',{textContent:`দল ${i?'২':'১'}`}),inp('t'+x,'দলের নাম'),inp('s'+x,'রান/উইকেট','২০৮/৪'),inp('o'+x,'ওভার','১৯.৩'),inp('p'+x,'সেরা পারফরমার (কমা দিয়ে দুজন)'),pick('লোগো / পতাকা (ঐচ্ছিক)',m=>x==='a'?KA=m:KB=m)])]:
   [inp('tour','টুর্নামেন্টের নাম'),...['a','b'].flatMap((x,i)=>[el('h4',{textContent:`দল ${i?'২':'১'}`}),inp('t'+x,'দলের নাম'),inp('s'+x,K.sport==='football'?'গোল':'পয়েন্ট / সেট'),pick('লোগো (ঐচ্ছিক)',m=>x==='a'?KA=m:KB=m)]),inp('info','স্কোরের নিচের ছোট লেখা','টাইব্রেকার ৪-২')],
  'ছবি':()=>[...(K.type==='potm'?[field('ছবি দেওয়ার আগে: পেছন মুছে বসান ',el('input',{type:'checkbox',checked:K.cut,onchange:e=>{K.cut=e.target.checked;KP=null;show();redraw()}}))]:[]),pick('ছবি দিন',m=>{KP=m;K.ox=K.oy=0},true),...(K.type==='potm'?[]:[pick('দ্বিতীয় ছবি (পাশাপাশি)',m=>KP2=m)]),field('ছবির মাপ (কার্ডে টেনে সরান)',el('input',{type:'range',min:60,max:220,value:K.zoom,oninput:e=>{K.zoom=+e.target.value;redraw()}})),btn('ছবি সরান',()=>{KP=KP2=null;redraw()})],
- 'ডিজাইন':()=>[el('div',{className:'thumbs'},...(K.type==='potm'?[0]:[0,1]).map(i=>{const c=el('canvas',{});sportPaint(c,i);return el('button',{className:K.d===i?'on':'',onclick:()=>{K.d=i;show();redraw()}},c,i?'ব্রডকাস্ট':'স্টেডিয়াম')})),el('b',{textContent:'রং'}),chips('color',[['','খেলার রং'],['#0a1f44','নেভি'],['#111318','কালো'],['#3b0a57','বেগুনি'],['#7c0a1c','লাল'],['#063d2b','সবুজ']])],
+ 'ডিজাইন':()=>[el('div',{className:'thumbs'},...(K.type==='potm'?[0]:K.type==='result'?[0,1,2,3,4]:[0,1,2]).map(i=>{const c=el('canvas',{});sportPaint(c,i);return el('button',{className:K.d===i?'on':'',onclick:()=>{K.d=i;show();redraw()}},c,(K.type==='result'?['স্টেডিয়াম','ব্রডকাস্ট','সবুজ ফ্রেম','বেগুনি কোণ','নীল তির']:K.type==='potm'?['স্টেডিয়াম']:['সবুজ ফ্রেম','বেগুনি কোণ','নীল তির'])[i])})),el('b',{textContent:'রং'}),chips('color',[['','খেলার রং'],['#0a1f44','নেভি'],['#111318','কালো'],['#3b0a57','বেগুনি'],['#7c0a1c','লাল'],['#063d2b','সবুজ']])],
  'ফন্ট ও সাইজ':()=>[el('b',{textContent:'কার্ডের ভাষা'}),chips('lang',[['bn','বাংলা'],['en','English']]),el('b',{textContent:'ফন্ট'}),chips('font',FONTS.map(f=>[f,f])),el('b',{textContent:'মাপ'}),chips('size',[[0,'৪:৫'],[1,'১:১']]),btn('এই সাজ ডিফল্ট রাখুন',()=>{const {sport,type,d,lang,font,color,size}=K;save('sd-sport',{sport,type,d,lang,font,color,size});msg.textContent='সংরক্ষণ হয়েছে।'})],
  'স্পন্সর':()=>[el('p',{textContent:'১০৮০×২৭০ মাপের স্পন্সর ব্যানার দিন।'}),pick('স্পন্সর ব্যানার',m=>KAD=m),btn('স্পন্সর সরান',()=>{KAD=null;redraw()})]};
- function show(){head.replaceChildren(el('b',{textContent:'কোন খেলা?'}),chips('sport',Object.entries(SPORTS).map(([v,x])=>[v,x[0]])),chips('type',[['result',K.sport==='cricket'?'ম্যাচ সামারি':'ফুল টাইম'],['potm','প্লেয়ার অফ দ্য ম্যাচ']]));tabs.replaceChildren(...Object.keys(pages).map(n=>el('button',{textContent:n,className:n===tab?'on':'',onclick:()=>{tab=n;show()}})));body.replaceChildren(...pages[tab]())}
+ function show(){if(K.sport!=='cricket'&&['bat','bowl','fifty','century'].includes(K.type))K.type='result';if(K.type!=='result'&&K.d>(K.type==='potm'?0:2))K.d=0;head.replaceChildren(el('b',{textContent:'কোন খেলা?'}),chips('sport',Object.entries(SPORTS).map(([v,x])=>[v,x[0]])),chips('type',[['result',K.sport==='cricket'?'ম্যাচ সামারি':'ফুল টাইম'],['potm','প্লেয়ার অফ দ্য ম্যাচ'],['match','ম্যাচ ডে'],...(K.sport==='cricket'?[['bat','ব্যাটিং কার্ড'],['bowl','বোলিং কার্ড'],['fifty','ফিফটি'],['century','সেঞ্চুরি']]:[])]));tabs.replaceChildren(...Object.keys(pages).map(n=>el('button',{textContent:n,className:n===tab?'on':'',onclick:()=>{tab=n;show()}})));body.replaceChildren(...pages[tab]())}
  const blob=()=>new Promise(r=>{sportPaint(cv,K.d);cv.toBlob(r,'image/png')});
  const download=async()=>el('a',{href:URL.createObjectURL(await blob()),download:'sportscard-'+Date.now()+'.png'}).click();
  const share=async()=>{const files=[new File([await blob()],'sportscard.png',{type:'image/png'})];if(navigator.canShare?.({files}))navigator.share({files}).catch(()=>{});else download()};
@@ -728,7 +739,73 @@ function camPanel(){
   mixer,card('এই ডিভাইস থেকে যোগ করুন',field('ক্যামেরা / ক্যাপচার কার্ড',vs),btn('ক্যামেরা যোগ',()=>add(true)),field('মাইক / অডিও ইনপুট',as),btn('মাইক যোগ',()=>add(false)),note,el('div',{},btn('যোগ করা ডিভাইস বন্ধ',()=>{camLocals.forEach(p=>p.stop());camLocals=[]}))),
   card('TURN সার্ভার (মোবাইল ডাটায় সংযোগ না হলে)',tx('turn','ঠিকানা','turn:host:3478'),tx('turnUser','ইউজার',''),tx('turnPass','পাসওয়ার্ড',''))];
 }
+function repLink(){const u=pgmLink(),t=camView.turn();return u+(t?'':'~')+'~rep'}
 function pgmLink(){camSetup();const t=camView.turn();return location.href.split('#')[0].replace(/index\.html$/,'').replace(/\/?$/,'/')+'program.html#pgm='+id+'~'+camView.cam+(t?'~'+t:'')}
+function repPanel(){
+ camSetup();const prev=el('div',{className:'split repprev'}),card=(t,...k)=>el('div',{className:'card'},el('h4',{textContent:t}),...k);
+ $('#page').replaceChildren(prev);
+ const save_=o=>set('rl',{...S.rl,...o}),vids=new Map(),form=el('div',{});let sig='';
+ const video=id=>{let v=vids.get(id);if(!v){v=el('video',{muted:true,autoplay:true,playsInline:true});vids.set(id,v)}const s=camList.get(id)?.stream;if(s&&v.srcObject!==s)v.srcObject=s;return v};
+ const draw=()=>{compose(prev,camList,S.rl,video);
+  const src=[...camList.values()].filter(s=>s.stream?.getVideoTracks().length),now=src.map(s=>s.id+s.name).join();if(now===sig)return;sig=now;
+  const pick=el('select',{},el('option',{value:'',textContent:'— স্টুডিও ক্যামেরা বাছুন —'}),...src.map(s=>el('option',{value:s.id,textContent:s.name})));pick.value=S.rl.studio;pick.onchange=()=>{save_({studio:pick.value});draw()};
+  form.replaceChildren(card('স্টুডিও',pick),card('প্রতিনিধি (যে ক্রমে টিক দেবেন সেই ক্রমে বসবে)',...(src.length?src.map(s=>el('label',{},el('input',{type:'checkbox',checked:S.rl.reps.includes(s.id),onchange:e=>{save_({reps:e.target.checked?[...S.rl.reps,s.id]:S.rl.reps.filter(x=>x!==s.id)});draw()}}),s.name)):[el('small',{textContent:'"ক্যামেরা" মেনুর আমন্ত্রণ লিংক দিয়ে আগে যুক্ত করুন।'})])),
+   card('ফ্রেমের ওপরের লেখা',...src.map(s=>field(s.name,el('input',{value:S.rl.labels[s.id]??'',placeholder:'সরাসরি: ময়মনসিংহ',onchange:e=>{save_({labels:{...S.rl.labels,[s.id]:e.target.value}});draw()}})))))};
+ const modes=el('div',{className:'chips'}),paintModes=()=>modes.replaceChildren(...[['studio','শুধু স্টুডিও'],['one','স্টুডিও + ১ প্রতিনিধি'],['multi','স্টুডিও + একাধিক'],['reps','শুধু প্রতিনিধি']].map(([v,n])=>el('button',{textContent:n,className:S.rl.mode===v?'on':'',onclick:()=>{save_({mode:v});paintModes();draw()}})));
+ paintModes();draw();const timer=setInterval(()=>prev.isConnected?draw():clearInterval(timer),800);
+ return [card('স্ক্রিনের সাজ',modes),form,card('আউটপুট',el('small',{textContent:'"OBS ও vMix" মেনু থেকে প্রতিনিধি লাইভ লিংকটি নিন।'}))];
+}
+// paste a copied picture into any studio image field
+(()=>{
+ let last;const fields=()=>[...document.querySelectorAll('#page input[type=file][accept*=image],#panel input[type=file][accept*=image]')].filter(i=>i.offsetParent);
+ const give=(input,file)=>{const d=new DataTransfer();d.items.add(file);input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}))};
+ const say=m=>{const s=$('#status');if(s)s.textContent=m};
+ document.addEventListener('pointerdown',e=>{const i=e.target.closest?.('label,div')?.querySelector?.('input[type=file][accept*=image]');if(i)last=i},true);
+ document.addEventListener('paste',e=>{if(!document.body.classList.contains('studio'))return;const f=[...e.clipboardData.files].find(x=>x.type.startsWith('image/'));if(!f)return;e.preventDefault();const input=last?.isConnected&&last.offsetParent?last:fields()[0];input?give(input,f):say('ছবি ট্যাব খুলে আবার পেস্ট করুন।')});
+ const decorate=()=>{if(!document.body.classList.contains('studio'))return;fields().forEach(input=>{if(input.dataset.paste)return;input.dataset.paste=1;
+  const b=el('button',{type:'button',textContent:'কপি করা ছবি পেস্ট করুন',className:'pst',onclick:async e=>{e.preventDefault();try{for(const item of await navigator.clipboard.read()){const t=item.types.find(x=>x.startsWith('image/'));if(t)return give(input,new File([await item.getType(t)],'pasted.png',{type:t}))}say('ক্লিপবোর্ডে কোনো ছবি নেই।')}catch(x){say('পেস্ট করতে অনুমতি দিন, অথবা Ctrl+V চাপুন।')}}});
+  (input.closest('label')||input).after(b)})};
+ new MutationObserver(decorate).observe(document.documentElement,{childList:true,subtree:true});
+})();
+// extra sports cards: match day, batting, bowling, fifty, century, and three more result styles
+const CARD_TH=[['#04331f','#ffc21a','#0a6b3d','frame'],['#1b0f3d','#ffd016','#6b2bd9','corner'],['#071d63','#f7b41d','#1747c9','arrow']];
+function sportPaint2(cv,d){
+ const [W,H0]=SIZES[[0,1][K.size]],H=KAD?Math.max(H0,1350):H0,ch=KAD?H-W/4:H,u=W/1080,k=ch/1350;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const g=cv.getContext('2d'),[dark,gold,mid,style]=CARD_TH[K.type==='result'?d-2:d]||CARD_TH[0],bn=K.lang==='bn',Y=v=>v*k,type=K.type;
+ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const grad=(y0,y1,a,b)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+ const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach(p=>g.lineTo(...p));g.fill()};
+ const t=(s,x,y,px,c='#fff',al='center',max=W-110*u)=>{let z=px*u*Math.max(k,.8);do{g.font=`700 ${z}px 'Bebas Neue','${K.font}'`;z-=2}while(g.measureText(s).width>max&&z>12);g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y);return g.measureText(s).width};
+ const cover=(m,x,y,w,h)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const s=Math.max(w/m.width,h/m.height)*K.zoom/100;g.drawImage(m,x+(w-m.width*s)/2+K.ox,y+(h-m.height*s)/2+K.oy,m.width*s,m.height*s);g.restore()};
+ const tile=(img,name,x,y,s)=>{g.save();g.shadowColor='#0008';g.shadowBlur=22*u;g.fillStyle='#fff';g.beginPath();g.roundRect(x-s/2,y-s/2,s,s,14*u);g.fill();g.restore();if(img){const z=Math.min(s*.82/img.width,s*.82/img.height);g.drawImage(img,x-img.width*z/2,y-img.height*z/2,img.width*z,img.height*z)}else t(name,x,y,s/u*.24,dark,'center',s*.88)};
+ // big figures get a top-to-bottom gold fill
+ const big=(s,y,px,extra='')=>{let z=px*u*k;do{g.font=`700 ${z}px 'Bebas Neue','${K.font}'`;z-=4}while(g.measureText(s).width>W*.84&&z>40);const w=g.measureText(s).width;g.font=`700 ${z*.42}px 'Bebas Neue','${K.font}'`;const ew=extra?g.measureText(extra).width+14*u:0,x=(W-w-ew)/2;g.save();g.shadowColor='#0009';g.shadowBlur=24*u;g.shadowOffsetY=8*u;g.textAlign='left';g.textBaseline='alphabetic';g.font=`700 ${z}px 'Bebas Neue','${K.font}'`;g.fillStyle=grad(y-z*.75,y,'#fff0c2',gold);g.fillText(s,x,y);if(extra){g.font=`700 ${z*.42}px 'Bebas Neue','${K.font}'`;g.fillText(extra,x+w+14*u,y)}g.restore()};
+ const ta=K.ta||(bn?'দল ১':'TEAM A'),tb=K.tb||(bn?'দল ২':'TEAM B'),tour=K.tour||(bn?'টুর্নামেন্ট':'TOURNAMENT');
+ const line=y=>{const parts=[[ta+' ','#fff'],['VS',gold],[' '+tb,'#fff'],['  |  ',gold],[tour,'#fff'],...(K.info?[['  |  ',gold],[K.info,'#fff']]:[])];let z=34*u;const width=()=>parts.reduce((a,[s])=>{g.font=`700 ${z}px 'Bebas Neue','${K.font}'`;return a+g.measureText(s).width},0);while(width()>W-100*u&&z>12)z-=1;let x=(W-width())/2;g.textAlign='left';g.textBaseline='middle';for(const [s,c] of parts){g.fillStyle=c;g.fillText(s,x,y);x+=g.measureText(s).width}};
+ R(0,0,W,H,dark);
+ const ph=ch*.82;if(KP){if(KP2){cover(KP,0,0,W/2,ph);cover(KP2,W/2,0,W/2,ph)}else cover(KP,0,0,W,ph)}else{R(0,0,W,ph,grad(0,ph,mid,dark));g.strokeStyle='#ffffff1c';g.lineWidth=3*u;for(const r of [200,340,480]){g.beginPath();g.arc(W/2,ph*.4,r*u,0,7);g.stroke()}ball(g,W/2,ph*.38,130*u,K.sport,gold)}
+ R(0,ch*.38,W,ph-ch*.38+2,grad(ch*.38,ph,dark+'00',dark));R(0,ph,W,ch-ph,dark);
+ if(style==='corner'){poly([[0,ch*.6],[270*u,ch*.745],[0,ch*.89]],mid+'d0');poly([[0,ch*.65],[150*u,ch*.73],[0,ch*.81]],'#ffffff18');g.strokeStyle=mid;g.lineWidth=3*u;for(let i=0;i<9;i++){g.beginPath();g.moveTo(W*.1+i*26*u,ch);g.lineTo(W*.1+i*26*u+60*u,ch-60*u);g.stroke()}}
+ else if(style==='arrow'){for(const s of [-1,1]){const x=s<0?0:W;poly([[x,ch*.9],[x-s*220*u,ch],[x,ch]],mid+'aa')}}
+ g.fillStyle='#ffffff14';for(let i=0;i<12;i++)for(let j=0;j<6;j++){g.beginPath();g.arc(W-40*u-i*20*u,ch-40*u-j*20*u,(1-i/13)*4*u,0,7);g.fill()}
+ const banner=(s,y,h)=>{if(style==='arrow'){poly([[90*u,y+h/2],[130*u,y],[W-130*u,y],[W-90*u,y+h/2],[W-130*u,y+h],[130*u,y+h]],gold);t(s,W/2,y+h/2,54,'#10141f','center',W-300*u)}else{R(70*u,y,W-140*u,h,style==='corner'?mid:grad(y,y+h,mid,dark));R(70*u,y+h-4*u,W-140*u,4*u,gold);t(s,W/2,y+h/2,54,'#fff','center',W-200*u)}};
+ const pill=(s,y)=>{if(style==='corner'){R(250*u,y,W-500*u,Y(70),mid)}else{g.fillStyle=grad(y,y+Y(80),dark,mid);g.strokeStyle=style==='arrow'?gold:'#1fa266';g.lineWidth=3*u;g.beginPath();g.roundRect(200*u,y,W-400*u,Y(80),18*u);g.fill();g.stroke()}t(s,W/2,y+Y(style==='corner'?36:41),52,'#fff','center',W-440*u)};
+ if(type==='match'){banner(bn?'ম্যাচ ডে':'MATCH DAY',ch*.53,Y(100));const y=ch*.71;tile(KA,ta,W*.26,y,Y(220));tile(KB,tb,W*.74,y,Y(220));t('VS',W/2,y,110,gold);t(ta,W*.26,y+Y(150),44,'#fff','center',W*.4);t(tb,W*.74,y+Y(150),44,'#fff','center',W*.4);
+  t([K.mdate,K.mtime].filter(x=>x).join('  •  ')||(bn?'খেলার দিন ও সময়':'DATE & TIME'),W/2,ch*.87,50,gold);t([K.venue,tour,K.info].filter(x=>x).join('  |  '),W/2,ch*.91,32)}
+ else if(type==='result'){const cricket=K.sport==='cricket';banner(K.result||(cricket?(bn?'ম্যাচের ফলাফল':'MATCH RESULT'):(bn?'ফুল টাইম':'FULL TIME')),ch*.61,Y(94));const y=ch*.755;
+  tile(KA,ta,W*.105+20*u,y,Y(150));tile(KB,tb,W*.895-20*u,y,Y(150));
+  [[K.sa,K.oa,K.pa,W*.355],[K.sb,K.ob,K.pb,W*.645]].forEach(([s,o,p,x])=>{t(s||'0',x,y-Y(20),112,gold,'center',W*.25);if(cricket){t(`(${o||'0.0'} ${bn?'ওভার':'OVERS'})`,x,y+Y(52),28,'#fff','center',W*.27);(p||'').split(',').slice(0,2).forEach((v,i)=>t(v.trim(),x,y+Y(90+i*34),26,'#ffffffdd','center',W*.28))}});R(W/2-2*u,y-Y(70),4*u,Y(170),gold+'aa');line(ch*.9)}
+ else{const name=K.player||(bn?'খেলোয়াড়ের নাম':'PLAYER NAME');
+  if(type==='bat'){const balls=+K.balls,sr=balls?((+K.runs||0)*100/balls).toFixed(2):'0.00';big(K.runs||'0',ch*.745,330,`(${K.balls||0})`);t(`4×${K.fours||0}   6×${K.sixes||0}   SR: ${sr}`,W/2,ch*.775,40,gold)}
+  else if(type==='bowl'){const [o,b=0]=(K.overs||'0').split('.').map(Number),balls=o*6+b,econ=balls?((+K.rc||0)*6/balls).toFixed(2):'0.00';big(`${K.wk||0}-${K.rc||0}`,ch*.745,320);t(`${K.overs||0} OVERS  |  MDN ${K.maidens||0}  |  ECON ${econ}`,W/2,ch*.775,40,gold)}
+  else{big(type==='fifty'?(bn?'হাফ সেঞ্চুরি':'FIFTY!'):(bn?'সেঞ্চুরি':'CENTURY!'),ch*.75,bn?210:340);if(K.runs)t(`${K.runs}${K.balls?' ('+K.balls+(bn?' বল':' balls')+')':''}`,W/2,ch*.778,44,'#fff')}
+  pill(name,ch*.805);line(ch*.9)}
+ const F=Y(70);R(0,ch-F,W,F,'#000a');const it=[['\uf09a',brand.fb,'#4a9bff','Brands',400],['\uf167',brand.yt,'#ff3b30','Brands',400],['\uf0ac',brand.web,gold,'Free',900]].filter(x=>x[1]),cw=W/(it.length||1);
+ it.forEach(([ic,label,c,fam,wt],i)=>{const x=cw*i+44*u;g.font=`${wt} ${28*u}px 'Font Awesome 6 ${fam}'`;g.fillStyle=c;g.textAlign='left';g.textBaseline='middle';g.fillText(ic,x,ch-F/2);t(label,x+42*u,ch-F/2,28,'#fff','left',cw-90*u)});
+ if(style==='frame'){const b=30*u;g.save();g.beginPath();g.rect(0,0,W,ch);g.rect(b,b,W-2*b,ch-2*b);g.clip('evenodd');R(0,0,W,ch,'#02140c');g.strokeStyle=mid;g.lineWidth=24*u;for(let x=-ch;x<W+ch;x+=78*u){g.beginPath();g.moveTo(x,0);g.lineTo(x+ch,ch);g.stroke()}g.restore();g.strokeStyle='#1fa26699';g.lineWidth=3*u;g.strokeRect(b,b,W-2*b,ch-2*b)}
+ const l=E('logo');if(S.logo&&l.naturalWidth){const s=170*u/Math.max(l.naturalWidth,l.naturalHeight);g.drawImage(l,W-56*u-l.naturalWidth*s,50*u,l.naturalWidth*s,l.naturalHeight*s)}
+ if(KAD)g.drawImage(KAD,0,ch,W,W/4);
+}
 /* real-time sync: same browser via BroadcastChannel, other devices via encrypted MQTT */
 const bc=new BroadcastChannel('sd-'+room);
 const bytes=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
@@ -775,9 +852,10 @@ function control(){
  'বিজ্ঞাপন':()=>[card('বিজ্ঞাপন',ck('adOn','বিজ্ঞাপন দেখাবে')),card('ওপরে বাঁয়ে',pic('adTop','ছোট বিজ্ঞাপন',400)),card('ডান পাশে নিচে',pic('adBig','বড় বিজ্ঞাপন',600)),card('সময়ের ঘরে পালা করে',pic('adLeft','৪:১ মাপের ছবি',480)),card('পুরো পর্দা',pic('adFull','ছবি',1280),rg('fullDur','কতক্ষণ থাকবে',5,60,' সেকেন্ড'),rg('fullEvery','কত মিনিট পরপর (০ = বন্ধ)',0,30,' মিনিট'),ck('fullNow','এখনই পর্দায় দেখান'))],
  'স্পোর্টস লাইভ':()=>[card('স্কোর',ck('sports','স্কোর দেখান'),tx('score','স্কোর'),el('div',{className:'chips'},...['চার!','ছক্কা!','আউট!','গোল!'].map(t=>btn(t,()=>{set('flash',t);setTimeout(()=>set('flash',''),2500)}))))],
  'রং ও মাপ':()=>[colors('main','মূল রং'),colors('cbg','ক্যাপশনের বার'),colors('bbg','এইমাত্র খবরের বার'),colors('tbg','শিরোনামের বার'),card('মাপ',rg('scale','লেখা ও বারের মাপ',70,130,'%'),rg('off','নিচ থেকে কত ওপরে',0,30,'%'))],
- 'অন্য ঠিকানা ও ক্যাপশন':()=>[card('জায়গা ও লাইভ লেখা',tx('place','কোথা থেকে','যেমন: শাহবাগ, ঢাকা'),ck('live','লাল লেখা থাকবে'),tx('liveText','লাল লেখাটি'))],
+ 'অন্য ঠিকানা ও ক্যাপশন':()=>[card('জায়গা ও লাইভ লেখা',tx('place','কোথা থেকে','যেমন: শাহবাগ, ঢাকা'),ck('live','লাল লেখা থাকবে'),tx('liveText','লাল লেখাটি'),rg('liveSize','LIVE বাটনের মাপ',50,180,'%'))],
  'ক্যামেরা':()=>camPanel(),
- 'OBS ও vMix':()=>[card('Browser Source লিংক',note('মাপ ১৯২০×১০৮০ (লম্বালম্বি হলে ১০৮০×১৯২০)। লিংকটি গোপন রাখুন।'),el('input',{value:link,readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(link))),card('Cam output source link',note('ক্যামেরার প্রোগ্রাম ফিড (চাইলে ওভারলেসহ)। OBS-এ "Control audio via OBS" চালু করুন।'),el('input',{value:pgmLink(),readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(pgmLink())))]};
+ 'প্রতিনিধি লাইভ':()=>repPanel(),
+ 'OBS ও vMix':()=>[card('Browser Source লিংক',note('মাপ ১৯২০×১০৮০ (লম্বালম্বি হলে ১০৮০×১৯২০)। লিংকটি গোপন রাখুন।'),el('input',{value:link,readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(link))),card('Cam output source link',note('ক্যামেরার প্রোগ্রাম ফিড (চাইলে ওভারলেসহ)। OBS-এ "Control audio via OBS" চালু করুন।'),el('input',{value:pgmLink(),readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(pgmLink()))),card('প্রতিনিধি লাইভ output link',note('স্টুডিও ও প্রতিনিধিদের ভাগ করা পর্দা।'),el('input',{value:repLink(),readOnly:true}),btn('লিংক কপি করুন',()=>navigator.clipboard.writeText(repLink())))]};
  $('#home').append(...[['#live','লাইভ কন্ট্রোল','OBS, vMix ও Prism-এর ওভারলে চালান','#8f0f1c,#e0391f'],['#studio','স্টুডিও','ব্র্যান্ড, ফটোকার্ড ও অন্যান্য ডিজাইন','#101b33,#2c5aa8']].map(([href,t,d,c])=>{const x=el('a',{href},t,el('small',{textContent:d}));x.style.background=`linear-gradient(135deg,${c})`;return x}),sportsCard());
  let tools;const nav=$('#nav');
  const menu=(items,icons)=>{const open=i=>{[...nav.children].forEach((b,j)=>b.className=i===j?'on':'');nav.classList.remove('open');items[i][1]()};nav.replaceChildren(...items.map(([n],i)=>el('button',{title:n,onclick:()=>open(i)},el('i',{className:'fa-solid fa-'+(icons[i]||'circle')}),el('span',{textContent:n}))));open(0)};
@@ -785,7 +863,7 @@ function control(){
  const panel=(map,n)=>$('#panel').replaceChildren(el('h3',{textContent:n}),...map[n]());
  function route(){const r=location.hash.slice(1),live=r==='live',st=r==='studio';document.body.className=live?'live':st?'studio':'';$('#home').hidden=live||st;$('.wrap').hidden=!(live||st);for(const i of ['burger','col','back'])$('#'+i).hidden=!(live||st);
   $('#ttl').textContent=live?'লাইভ কন্ট্রোল':st?'স্টুডিও':'সম্প্রচার ডেস্ক';
-  if(live)menu(Object.keys(tabs).map(n=>[n,()=>{view(true,false,true);panel(tabs,n)}]),['palette','wand-magic-sparkles','newspaper','bolt','rss','closed-captioning','tower-broadcast','rectangle-ad','trophy','sliders','location-dot','video','display']);
+  if(live)menu(Object.keys(tabs).map(n=>[n,()=>{view(true,false,true);panel(tabs,n)}]),['palette','wand-magic-sparkles','newspaper','bolt','rss','closed-captioning','tower-broadcast','rectangle-ad','trophy','sliders','location-dot','video','users','display']);
   if(st){tools=tools||studio();delete tools['নিউজ ফটোকার্ড'];delete tools['প্রো কার্ড'];menu([['ড্যাশবোর্ড',()=>view(false,false,false,dashPage())],['ব্র্যান্ড সেটাপ',()=>view(false,false,false,brandPage())],['নিউজ ফটোকার্ড',()=>view(false,false,false,cardPage())],['প্রো কার্ড',()=>view(false,false,false,proPage())],['স্পোর্টস কার্ড',()=>view(false,false,false,sportPage())],...Object.keys(tools).map(n=>[n,n==='থাম্বনেইল ও কভার'?()=>view(false,false,false,thumbPage()):n==='নিউজ রিরাইট'?()=>view(false,false,false,rewritePage()):n==='আবহাওয়া'?()=>view(false,false,false,weatherPage()):n==='উক্তির কার্ড'?()=>view(false,false,false,quotePage()):()=>{view(false,n!=='নিউজ রিরাইট',true);panel(tools,n)}])],['gauge-high','gear','newspaper','id-card','trophy','quote-left','clapperboard','image','dove','sun','mosque','cloud-sun','pen'])}}
  $('#burger').onclick=()=>nav.classList.toggle('open');$('#col').onclick=()=>{document.body.classList.toggle('col');fit()};$('#back').onclick=()=>location.hash='';
  addEventListener('hashchange',route);route();

@@ -1,9 +1,13 @@
 <!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>প্রোগ্রাম আউটপুট</title>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script><script src="rtc.js"></script>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}video,iframe{position:fixed;inset:0;width:100%;height:100%;border:0}video{object-fit:cover;opacity:0;transition:opacity .15s}video.on{opacity:1}#snd{position:fixed;top:12px;left:12px;z-index:5;padding:12px 18px;font:700 16px system-ui}</style></head><body>
+<style>.split{background:radial-gradient(circle at 12% 30%,#b3121d55,transparent 40%),radial-gradient(circle at 88% 70%,#b3121d44,transparent 40%),repeating-linear-gradient(90deg,transparent 0 9.9%,#ffffff0d 9.9% 10%),linear-gradient(160deg,#2a060b,#0b0d14 55%,#220509);container-type:size}
+.rbox{position:absolute;box-sizing:border-box;border:.18cqw solid #fff;overflow:hidden;background:#000;box-shadow:0 .6cqw 1.6cqw #000a;transition:all .45s ease}
+.rbox video{position:static!important;display:block;width:100%!important;height:100%!important;object-fit:cover;opacity:1!important}
+.rbox span{position:absolute;left:0;top:0;background:linear-gradient(#e0202c,#9c0812);color:#fff;font:700 1.5cqw/1.9 'Anek Bangla','Hind Siliguri',sans-serif;padding:0 2.2cqw 0 .8cqw;clip-path:polygon(0 0,100% 0,calc(100% - 1cqw) 100%,0 100%);border-bottom:.15cqw solid #f7d27a;white-space:nowrap}
+#vids{position:fixed;inset:0}html,body{margin:0;height:100%;overflow:hidden;background:#000}video,iframe{position:fixed;inset:0;width:100%;height:100%;border:0}video{object-fit:cover;opacity:0;transition:opacity .15s}video.on{opacity:1}#snd{position:fixed;top:12px;left:12px;z-index:5;padding:12px 18px;font:700 16px system-ui}</style></head><body>
 <div id="vids"></div><iframe id="ov" allow="autoplay" hidden></iframe><button id="snd" hidden>শব্দ চালু করুন</button>
 <script>
-const [ctrl,cam,turn]=location.hash.slice(5).split('~'),els=new Map(),snd=document.getElementById('snd'),ov=document.getElementById('ov');
+const [ctrl,cam,turn,repMode]=location.hash.slice(5).split('~'),els=new Map(),snd=document.getElementById('snd'),ov=document.getElementById('ov');
 let S={pgm:'',mix:{},camOverlay:true,afv:true},list=new Map();
 ov.src='index.html#o='+ctrl;
 let ice={};try{ice=turn?JSON.parse(decodeURIComponent(atob(turn))):{}}catch(e){}
@@ -14,9 +18,12 @@ function paint(){
  els.forEach((v,id)=>{if(!list.has(id)){v.remove();els.delete(id)}});
  list.forEach((s,id)=>{if(!s.stream)return;let v=els.get(id);if(!v){v=document.createElement('video');v.playsInline=true;v.autoplay=true;els.set(id,v);document.getElementById('vids').append(v)}
   if(v.srcObject!==s.stream){v.srcObject=s.stream;play(v)}
-  v.classList.toggle('on',S.pgm===id);const m=S.mix[id]||{},video=s.stream.getVideoTracks().length;
-  v.volume=m.mute||(S.afv&&video&&S.pgm!==id)?0:(m.vol??100)/100})
+  if(!repMode)v.classList.toggle('on',S.pgm===id);})
+ const shown=repMode?compose(document.getElementById('vids'),list,S.rl||{},id=>els.get(id)):[S.pgm];
+ els.forEach((v,id)=>{const s=list.get(id);if(!s?.stream)return;const m=S.mix[id]||{},video=s.stream.getVideoTracks().length;
+  v.volume=m.mute||(video&&(repMode?!shown.includes(id):S.afv&&S.pgm!==id))?0:(m.vol??100)/100})
 }
+if(repMode)document.getElementById('vids').className='split';
 channel(ctrl,'s',m=>{Object.assign(S,m);paint()});
 viewer(cam,'hi',()=>iceFrom(ice),l=>{list=l;paint()});
 </script></body></html>
